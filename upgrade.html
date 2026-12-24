@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Заточка артефактов — parszone</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html"><span class="gem">P</span> <span class="nick">parszone</span></a>
+    <nav class="links">
+      <a href="index.html">Главная</a>
+      <a href="upgrade.html" class="active">Заточка артефактов</a>
+      <span class="soon">Аукцион</span>
+      <span class="soon">ТТК</span>
+      <span class="soon">Тир-листы</span>
+    </nav>
+    <span class="tag">0 ₽ · без регистрации</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="crumb">
+    <a href="index.html">Главная</a><span class="sep">/</span>
+    <a href="index.html">Калькуляторы</a><span class="sep">/</span>
+    <span class="now">Заточка артефактов</span>
+  </div>
+
+  <div class="page-head">
+    <h1>Заточка артефактов <span class="badge go">✓ работает</span></h1>
+    <p>Шансы, попытки, энергия, заряд и стоимость пути перегрузки — от любого уровня до +15. С катализатором и без, с учётом качества артефакта.</p>
+  </div>
+
+  <!-- Режим -->
+  <div class="panel">
+    <div class="mode">
+      <button id="m-no" class="on" onclick="setMode('no')">Без катализатора</button>
+      <button id="m-cat" onclick="setMode('cat')">С катализатором (×2 шанс)</button>
+    </div>
+    <div class="controls">
+      <div class="field">
+        <label>Текущий уровень</label>
+        <select id="from"></select>
+      </div>
+      <div class="field">
+        <label>Целевой уровень</label>
+        <select id="to"></select>
+      </div>
+      <div class="field">
+        <label>Энергия за попытку на +1</label>
+        <input id="energy" type="number" min="1" step="1" value="630">
+        <div class="hint">Базовая стоимость попытки. В игре смотрите цену перегрузки на +1</div>
+      </div>
+      <div class="field">
+        <label>Качество артефакта</label>
+        <select id="quality"></select>
+        <div class="hint">Множитель энергии: ×1 … ×4</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:22px">Цены, ₽ (введите с аукциона)</h3>
+    <div class="controls">
+      <div class="field">
+        <label>Катализатор, за шт</label>
+        <input id="p-cat" type="number" min="0" step="1000" placeholder="например 95000">
+      </div>
+      <div class="field">
+        <label>Нестаб. аномальная батарея, за шт</label>
+        <input id="p-batt" type="number" min="0" step="1000" placeholder="за 5000 энергии">
+      </div>
+      <div class="field">
+        <label>Протоартефакт своего качества, за шт</label>
+        <input id="p-proto" type="number" min="0" step="1000" placeholder="например 45000">
+      </div>
+    </div>
+
+    <!-- Сводка -->
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <!-- Таблица -->
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Уровень</th>
+          <th>Шанс 1-й попытки</th>
+          <th>Попыток (средн.)</th>
+          <th>Энергия</th>
+          <th>Катализаторов</th>
+          <th>Потеря заряда</th>
+          <th>Протоартефактов</th>
+          <th>Стоимость</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="note" id="price-note">
+    <b>Цены не заданы.</b> Введите стоимость катализатора, батареи и протоартефакта — посчитаем итог в рублях. Совсем скоро цена будет подтягиваться с аукциона автоматически (API уже подключён).
+  </div>
+
+  <!-- Пояснения -->
+  <details class="expl">
+    <summary>Как считается шанс</summary>
+    <div class="body">
+      <ul>
+        <li>Шанс первой попытки: <b>50% на +1</b>, 16,7% на +2, 10% на +3 … <b>1,1% на +15</b>.</li>
+        <li>После каждой неудачи шанс растёт фиксированным шагом уровня, пока не дойдёт до 100% (это и есть гарант). Успех сбрасывает накопленный бонус.</li>
+        <li><b>Катализатор</b> удваивает шанс текущей попытки, тратится 1 за попытку и работает на любом уровне.</li>
+        <li>Игра не показывает шансы официально — таблицы собраны игроками и сверены с игрой.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="expl">
+    <summary>Как считается энергия</summary>
+    <div class="body">
+      <ul>
+        <li>Попытка стоит: <b>базовая энергия × множитель уровня × множитель качества</b>.</li>
+        <li>Множитель уровня растёт линейно: ×1 на +1 → ×1,5 на +15.</li>
+        <li>Множитель качества: обычный ×1, необычный ×1,4, особый ×1,8, редный ×2,2, исключительный ×2,6, легендарный ×3, уникальный ×4.</li>
+        <li><b>Нестабильная аномальная батарея</b> даёт 5000 энергии — батареи покупаются целиком, поэтому в сводке показано их количество с дробной частью (остаток энергии идёт в запас).</li>
+      </ul>
+    </div>
+  </details>
+
+  <details class="expl">
+    <summary>Как считается заряд и протоартефакты</summary>
+    <div class="body">
+      <ul>
+        <li>Неудача снимает <b>2% макс. заряда</b> (<b>5% с катализатором</b>). Уровень при неудаче не падает.</li>
+        <li>Ниже <b>20%</b> заряда заточка недоступна — расчёт закладывает восстановление заряда по ходу пути.</li>
+        <li><b>Протоартефакт</b> своего качества возвращает 20% заряда (качество выше — возвращает больше, ниже — меньше). Число протоартефактов = суммарная потеря / 20%.</li>
+        <li>Ожидаемые попытки — средние значения: реальность может варьироваться, учитывайте запас.</li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--text)">parszone</b> © 2026 — некоммерческий фанатский проект. Не связан с EXBO. Шансы и механики — данные сообщества, сверенные с игрой.</p>
+    <p>Данные предметов: <a href="https://github.com/EXBO-Studio/stalzone-database" target="_blank" rel="noopener">EXBO-Studio/stalzone-database</a>, Apache 2.0.</p>
+  </div>
+</footer>
+
+<script>
+// ===== Данные (сверены с игрой сообществом: stalfarm.com, StalZone Calc AI) =====
+const P0     = [50, 16.67, 10, 7.14, 5.56, 4.17, 3.33, 2.78, 2.38, 2.0, 1.7, 1.5, 1.4, 1.2, 1.1];   // +1..+15, без катализатора
+const AVG_NO = [1.5, 3.6, 5.8, 8.0, 10.2, 12.8, 14.9, 16.3, 18.0, 20.3, 22.8, 24.8, 25.9, 28.5, 30.0];
+const AVG_CAT= [1.0, 2.3, 3.6, 4.9, 6.2, 7.8, 9.2, 10.5, 11.6, 13.1, 14.7, 15.9, 16.7, 18.4, 19.5];
+const QUALITIES = [
+  ["Обычный", 1], ["Необычный", 1.4], ["Особый", 1.8], ["Редный", 2.2],
+  ["Исключительный", 2.6], ["Легендарный", 3], ["Уникальный", 4]
+];
+
+let mode = "no";
+
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 0) => n.toLocaleString("ru-RU", { minimumFractionDigits: d, maximumFractionDigits: d });
+const levelMult = n => 1 + 0.5 * (n - 1) / 14;
+
+// ===== Инициализация полей =====
+function initSelects() {
+  const from = $("from"), to = $("to");
+  for (let i = 0; i <= 14; i++) from.insertAdjacentHTML("beforeend", `<option value="${i}">${i === 0 ? "0 (новый)" : "+" + i}</option>`);
+  for (let i = 1; i <= 15; i++) to.insertAdjacentHTML("beforeend", `<option value="${i}">+${i}</option>`);
+  from.value = 0; to.value = 15;
+  from.onchange = () => { if (+from.value >= +to.value) to.value = Math.min(15, +from.value + 1); render(); };
+  to.onchange   = () => { if (+to.value <= +from.value) from.value = Math.max(0, +to.value - 1); render(); };
+
+  const q = $("quality");
+  QUALITIES.forEach((x, i) => q.insertAdjacentHTML("beforeend", `<option value="${i}">${x[0]} ×${x[1]}</option>`));
+  q.onchange = render;
+
+  ["energy", "p-cat", "p-batt", "p-proto"].forEach(id => {
+    $(id).addEventListener("input", () => { savePrices(); render(); });
+  });
+
+  // восстановить сохранённые цены
+  try {
+    const s = JSON.parse(localStorage.getItem("szl-prices") || "{}");
+    if (s.cat)  $("p-cat").value  = s.cat;
+    if (s.batt) $("p-batt").value = s.batt;
+    if (s.proto)$("p-proto").value= s.proto;
+    if (s.energy) $("energy").value = s.energy;
+    if (s.q != null) $("quality").value = s.q;
+  } catch (e) {}
+}
+
+function savePrices() {
+  try {
+    localStorage.setItem("szl-prices", JSON.stringify({
+      cat: $("p-cat").value, batt: $("p-batt").value, proto: $("p-proto").value,
+      energy: $("energy").value, q: $("quality").value
+    }));
+  } catch (e) {}
+}
+
+function setMode(m) {
+  mode = m;
+  $("m-no").classList.toggle("on", m === "no");
+  $("m-cat").classList.toggle("on", m === "cat");
+  $("m-cat").classList.toggle("cat", m === "cat");
+  render();
+}
+
+// ===== Расчёт и отрисовка =====
+function render() {
+  const from = +$("from").value, to = +$("to").value;
+  const base = Math.max(1, +$("energy").value || 630);
+  const qMult = QUALITIES[$("quality").value][1];
+  const cat = mode === "cat";
+  const pCat  = +$("p-cat").value  || 0;
+  const pBatt = +$("p-batt").value || 0;
+  const pProto= +$("p-proto").value|| 0;
+  const anyPrice = pCat > 0 || pBatt > 0 || pProto > 0;
+
+  let tA = 0, tE = 0, tCat = 0, tLoss = 0, tProto = 0, tCost = 0;
+  let rows = "";
+
+  for (let n = from + 1; n <= to; n++) {
+    const i = n - 1;
+    const attempts = cat ? AVG_CAT[i] : AVG_NO[i];
+    const chance = Math.min(cat ? P0[i] * 2 : P0[i], 100);
+    const failures = attempts - 1;
+    const energy = attempts * base * levelMult(n) * qMult;
+    const catCount = cat ? attempts : 0;
+    const loss = failures * (cat ? 5 : 2);
+    const protos = loss / 20;
+    const cost = catCount * pCat + (energy / 5000) * pBatt + protos * pProto;
+
+    tA += attempts; tE += energy; tCat += catCount; tLoss += loss; tProto += protos; tCost += cost;
+
+    rows += `<tr>
+      <td>+${n}</td>
+      <td><span class="pill ${cat ? "cat" : ""}">${fmt(chance, chance < 10 ? 1 : 2)} %</span></td>
+      <td>${fmt(attempts, 1)}</td>
+      <td>${fmt(energy)}</td>
+      <td>${cat ? fmt(catCount, 1) : "—"}</td>
+      <td>${fmt(loss, 1)} %</td>
+      <td>${fmt(protos, 1)}</td>
+      <td class="money">${anyPrice ? fmt(cost) + " ₽" : "—"}</td>
+    </tr>`;
+  }
+
+  rows += `<tr class="total">
+    <td>Итого</td>
+    <td>—</td>
+    <td>${fmt(tA, 1)}</td>
+    <td>${fmt(tE)}</td>
+    <td>${cat ? fmt(tCat, 1) : "—"}</td>
+    <td>${fmt(tLoss, 1)} %</td>
+    <td>${fmt(tProto, 1)}</td>
+    <td class="money">${anyPrice ? fmt(tCost) + " ₽" : "—"}</td>
+  </tr>`;
+
+  $("tbody").innerHTML = rows;
+
+  const batteries = tE / 5000;
+  $("stats").innerHTML = `
+    <div class="stat"><div class="k">Попыток всего (средн.)</div><div class="v">${fmt(tA, 1)}</div></div>
+    <div class="stat"><div class="k">Энергия</div><div class="v acc">${fmt(tE)} <small>≈ ${fmt(batteries, 1)} бат.</small></div></div>
+    <div class="stat"><div class="k">Катализаторов</div><div class="v">${cat ? fmt(tCat, 1) : "—"}</div></div>
+    <div class="stat"><div class="k">Протоартефактов</div><div class="v">${fmt(tProto, 1)}</div></div>
+    <div class="stat"><div class="k">Потеря заряда</div><div class="v">${fmt(tLoss, 1)} %</div></div>
+    <div class="stat"><div class="k">Итого стоимость</div><div class="v amber">${anyPrice ? fmt(tCost) + " ₽" : "введите цены"}</div></div>
+  `;
+
+  $("price-note").style.display = anyPrice ? "none" : "";
+}
+
+initSelects();
+setMode("no");
+render();
+</script>
+
+</body>
+</html>

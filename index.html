@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>parszone — калькуляторы, цены и утилиты для STALZONE</title>
+<meta name="description" content="parszone — бесплатные инструменты для STALZONE: калькулятор заточки артефактов, ТТК, цены аукциона и другие утилиты.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html"><span class="gem">P</span> <span class="nick">parszone</span></a>
+    <nav class="links">
+      <a href="index.html" class="active">Главная</a>
+      <a href="upgrade.html">Заточка артефактов</a>
+      <span class="soon">Аукцион</span>
+      <span class="soon">ТТК</span>
+      <span class="soon">Тир-листы</span>
+    </nav>
+    <span class="tag">0 ₽ · без регистрации</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Всё для STALZONE — <span class="grad">в одном месте</span></h1>
+    <p class="sub">Калькуляторы считаются прямо в браузере, разделы подписаны и собраны по группам: выберите нужный инструмент в одном клике.</p>
+    <div class="chips">
+      <span class="chip ok">API EXBO: <b>подключён</b></span>
+      <span class="chip">Калькуляторы: <b>офлайн</b></span>
+      <span class="chip">Цена: <b>0 ₽</b></span>
+    </div>
+  </div>
+
+  <!-- Группа 1 -->
+  <section>
+    <h2 class="sec">🧮 Калькуляторы <span class="cnt">1 из 3 готов</span></h2>
+    <div class="grid">
+
+      <a class="card live" href="upgrade.html">
+        <div class="top"><div class="ico">⚗️</div><span class="badge go">✓ работает</span></div>
+        <h3>Заточка артефактов</h3>
+        <p>Шансы по уровням до +15, попытки, энергия, катализаторы, протоартефакты и стоимость пути — с учётом качества.</p>
+        <span class="go">Открыть →</span>
+      </a>
+
+      <div class="card">
+        <div class="top"><div class="ico">🎯</div><span class="badge soon">скоро</span></div>
+        <h3>ТТК (время убийства)</h3>
+        <p>Сравнение оружия по урону, скорострельности и дальности — на официальной базе предметов EXBO.</p>
+      </div>
+
+      <div class="card">
+        <div class="top"><div class="ico">⚖️</div><span class="badge soon">скоро</span></div>
+        <h3>Сравнение предметов</h3>
+        <p>Характеристики оружия, брони и артефактов бок о бок — без переключения вкладок.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Группа 2 -->
+  <section>
+    <h2 class="sec amber">💹 Рынок и цены <span class="cnt">данные API подключены</span></h2>
+    <div class="grid">
+
+      <div class="card">
+        <div class="top"><div class="ico">📈</div><span class="badge wip">в работе</span></div>
+        <h3>Аукцион: живые цены</h3>
+        <p>Активные лоты и история продаж через официальный API EXBO. Ключи получены, лоты уже отдаются — собираем сборщик и графики.</p>
+      </div>
+
+      <div class="card">
+        <div class="top"><div class="ico">🔔</div><span class="badge soon">скоро</span></div>
+        <h3>Уведомления о ценах</h3>
+        <p>Сообщение в Telegram или Discord, когда предмет продаётся дешевле нужной суммы.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Группа 3 -->
+  <section>
+    <h2 class="sec">📚 Справочники и текст <span class="cnt">в планах</span></h2>
+    <div class="grid">
+
+      <div class="card">
+        <div class="top"><div class="ico">🏆</div><span class="badge soon">скоро</span></div>
+        <h3>Тир-листы</h3>
+        <p>Рейтинги оружия и сборок от сообщества с объяснением каждой позиции.</p>
+      </div>
+
+      <div class="card">
+        <div class="top"><div class="ico">🎨</div><span class="badge soon">скоро</span></div>
+        <h3>Форматирование текста</h3>
+        <p>Цветной текст для описаний персонажа и клана — готовая строка для вставки в игру.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Дорожная карта -->
+  <section id="roadmap">
+    <h2 class="sec amber">🧭 Ход работы</h2>
+    <div class="road">
+      <div class="row"><span class="st" style="color:var(--acid)">✓ готово</span><span class="tx"><b>Доступ к API EXBO одобрен</b> — лоты, история продаж и база предметов доступны разработке</span></div>
+      <div class="row"><span class="st" style="color:var(--acid)">✓ готово</span><span class="tx"><b>Калькулятор заточки артефактов</b> — шансы, попытки, энергия, заряд и стоимость до +15</span></div>
+      <div class="row"><span class="st" style="color:var(--amber)">⏳ дальше</span><span class="tx"><b>Сборщик цен</b> — ежечасный опрос лотов через GitHub Actions, история продаж в графиках</span></div>
+      <div class="row"><span class="st" style="color:var(--soon)">план</span><span class="tx"><b>ТТК, сравнение предметов, тир-листы</b> — на официальной базе EXBO (Apache 2.0)</span></div>
+      <div class="row"><span class="st" style="color:var(--soon)">план</span><span class="tx"><b>Домен parszone.is-a.dev / parszone.eu.org</b> — бесплатные заявки после запуска сайта</span></div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--text)">parszone</b> © 2026 — некоммерческий фанатский проект. Не связан с EXBO и не одобрен ими. Названия и предметы игры принадлежат EXBO.</p>
+    <p>Данные предметов: официальная база <a href="https://github.com/EXBO-Studio/stalzone-database" target="_blank" rel="noopener">EXBO-Studio/stalzone-database</a>, лицензия Apache 2.0. Цены аукциона — через официальный API EXBO.</p>
+    <p>Таблицы шансов заточки собраны игроками и сверены с игрой: игра не показывает шансы официально.</p>
+  </div>
+</footer>
+
+</body>
+</html>
