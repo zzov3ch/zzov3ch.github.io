@@ -6,7 +6,9 @@ const API = "https://eapi.stalzone.com";
 const FAST = new Set(FAST_IDS);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const iso = () => new Date().toISOString();
+const REQUEST_TIMEOUT_MS = 25_000;
 let lastRequestAt = 0;
+let throttleQueue = Promise.resolve();
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -19,19 +21,26 @@ function json(data, status = 200) {
   });
 }
 
+// Последовательная очередь стартов сохраняет паузу PACE_MS,
+// но сами ответы EXBO теперь можно получать параллельно.
 async function throttle() {
-  const wait = PACE_MS - (Date.now() - lastRequestAt);
-  if (wait > 0) await sleep(wait);
-  lastRequestAt = Date.now();
+  const run = throttleQueue.then(async () => {
+    const wait = PACE_MS - (Date.now() - lastRequestAt);
+    if (wait > 0) await sleep(wait);
+    lastRequestAt = Date.now();
+  });
+  throttleQueue = run.catch(() => {});
+  return run;
 }
 
 async function apiGet(env, path) {
   if (!env.STALZONE_CLIENT_ID || !env.STALZONE_CLIENT_SECRET) return null;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     await throttle();
     try {
       const res = await fetch(API + path, {
         cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: {
           "Client-Id": env.STALZONE_CLIENT_ID,
           "Client-Secret": env.STALZONE_CLIENT_SECRET,
@@ -171,7 +180,10 @@ export class AuctionStore extends DurableObject {
   async loadFallback() {
     if (!this.env.FALLBACK_URL) return null;
     try {
-      const res = await fetch(this.env.FALLBACK_URL, { cache: "no-store" });
+      const res = await fetch(this.env.FALLBACK_URL, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
       if (!res.ok) return null;
       const data = await res.json();
       return Array.isArray(data.items) && data.items.length ? data : null;
@@ -192,12 +204,12 @@ export class AuctionStore extends DurableObject {
     const base = await this.ensureBase();
     if (!state.items) state.items = {};
 
-    let changed = 0;
     // Только лоты: история и сигналы остаются на основном сборщике.
-    for (const id of FAST_IDS) {
-      if (!base.items.some((item) => item.id === id)) continue;
+    // Запросы запускаются параллельно, но throttle() держит паузу между стартами.
+    const fastIds = FAST_IDS.filter((id) => base.items.some((item) => item.id === id));
+    const results = await Promise.allSettled(fastIds.map(async (id) => {
       const data = await apiGet(this.env, `/RU/auction/${id}/lots?limit=200&sort=buyout_price&order=asc`);
-      if (!data) continue;
+      if (!data) return false;
       const lots = Array.isArray(data.lots) ? data.lots : [];
       let minUnit = null;
       for (const lot of lots) {
@@ -207,16 +219,26 @@ export class AuctionStore extends DurableObject {
         const unit = buyout / amount;
         if (minUnit === null || unit < minUnit) minUnit = unit;
       }
+      const updatedAt = iso();
       state.items[id] = {
         lots: Number(data.total) || lots.length,
         min_unit: minUnit === null ? null : Math.round(minUnit),
-        fastUpdated: iso(),
+        fastUpdated: updatedAt,
       };
-      changed += 1;
-    }
+      // Не держим общее время обновления до конца всех 20 запросов.
+      state.updated = updatedAt;
+      return true;
+    }));
 
-    state.updated = iso();
-    state.lastError = changed ? null : "EXBO не вернул новые лоты; старый снимок сохранён";
+    const changed = results.filter((result) => result.status === "fulfilled" && result.value).length;
+    const failed = results.filter((result) => result.status === "rejected");
+    if (failed.length) console.error("Fast auction refresh failed for some items", failed);
+    if (changed) {
+      state.updated = iso();
+      state.lastError = null;
+    } else {
+      state.lastError = "EXBO не вернул новые лоты; старый снимок сохранён";
+    }
     this.fastState = state;
     await this.ctx.storage.put("fast", state);
   }
