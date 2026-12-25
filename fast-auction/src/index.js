@@ -196,7 +196,7 @@ export class AuctionStore extends DurableObject {
     // Только лоты: история и сигналы остаются на основном сборщике.
     for (const id of FAST_IDS) {
       if (!base.items.some((item) => item.id === id)) continue;
-      const data = await apiGet(this.env, `/RU/auction/${id}/lots`);
+      const data = await apiGet(this.env, `/RU/auction/${id}/lots?limit=200&sort=buyout_price&order=asc`);
       if (!data) continue;
       const lots = Array.isArray(data.lots) ? data.lots : [];
       let minUnit = null;
@@ -208,7 +208,7 @@ export class AuctionStore extends DurableObject {
         if (minUnit === null || unit < minUnit) minUnit = unit;
       }
       state.items[id] = {
-        lots: lots.length,
+        lots: Number(data.total) || lots.length,
         min_unit: minUnit === null ? null : Math.round(minUnit),
         fastUpdated: iso(),
       };

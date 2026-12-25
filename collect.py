@@ -135,7 +135,10 @@ def parse_time(value):
 
 
 def collect_item(item):
-    lots_resp = api_get(f"/{REGION}/auction/{item['id']}/lots")
+    # Без параметров API отдаёт только 20 лотов в своём порядке, и минимум может
+    # не попасть в выборку — берём 200 самых дешёвых по выкупу. CDN EXBO (~1 мин)
+    # не различает параметры, поэтому изредка придёт кэш на 20 лотов; total верный.
+    lots_resp = api_get(f"/{REGION}/auction/{item['id']}/lots?limit=200&sort=buyout_price&order=asc")
     hist_resp = api_get(f"/{REGION}/auction/{item['id']}/history?limit=30")
     if lots_resp is None and hist_resp is None:
         return None
@@ -189,7 +192,7 @@ def collect_item(item):
         "id": item["id"],
         "name": item["name"],
         "cat": item["cat"],
-        "lots": len(lots),
+        "lots": int((lots_resp or {}).get("total") or len(lots)),
         "min_unit": round(min_unit) if min_unit else None,
         "last_unit": round(last_unit) if last_unit else None,
         "last_time": last_time,
