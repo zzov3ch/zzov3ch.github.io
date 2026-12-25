@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сравнение предметов — parszone</title>
+<meta name="description" content="Сравнение оружия, брони, артефактов и предметов STALZONE: характеристики, ТТК и аукционные метрики бок о бок.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
+<style>
+.compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.compare-grid .field { min-width: 0; }
+.compare-grid select { font-size: 13px; }
+.best { color: var(--acid) !important; font-weight: 700; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) { .compare-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html"><span class="gem">P</span> <span class="nick">parszone</span></a>
+    <nav class="links">
+      <a href="index.html">Главная</a>
+      <a href="upgrade.html">Заточка артефактов</a>
+      <a href="compare.html" class="active">Сравнение</a>
+      <a href="auction.html">Аукцион</a>
+      <a href="deals.html">Сигналы</a>
+      <a href="ttk.html">ТТК</a>
+      <a href="tiers.html">Тир-листы</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="crumb">
+    <a href="index.html">Главная</a><span class="sep">/</span><span class="now">Сравнение</span>
+  </div>
+
+  <div class="page-head">
+    <h1>Сравнение предметов <span class="badge go">✓ работает</span></h1>
+    <p>Выберите до трёх вариантов: оружие с расчётом ТТК, броню против выбранного ствола или артефакты и предметы по аукционным метрикам.</p>
+  </div>
+
+  <div class="mode" id="modes">
+    <button type="button" data-mode="weapons" class="on">Оружие</button>
+    <button type="button" data-mode="armors">Броня</button>
+    <button type="button" data-mode="items">Артефакты и предметы</button>
+  </div>
+
+  <div class="panel" id="panel-weapons">
+    <h3>Стволы и патроны</h3>
+    <div class="compare-grid">
+      <div class="field"><label>Оружие 1</label><select id="w0"></select></div>
+      <div class="field"><label>Оружие 2</label><select id="w1"></select></div>
+      <div class="field"><label>Оружие 3</label><select id="w2"></select></div>
+    </div>
+    <div class="compare-grid" style="margin-top:12px">
+      <div class="field"><label>Патрон 1</label><select id="a0"></select></div>
+      <div class="field"><label>Патрон 2</label><select id="a1"></select></div>
+      <div class="field"><label>Патрон 3</label><select id="a2"></select></div>
+    </div>
+    <div class="controls" style="margin-top:16px">
+      <div class="field"><label>Заточка</label><select id="w-up"></select></div>
+      <div class="field"><label>Дистанция, м</label><input id="w-dist" type="number" min="0" step="1" value="25"></div>
+      <div class="field"><label>Зона попадания</label><select id="w-zone"><option value="torso">Корпус</option><option value="head">Голова</option><option value="limb">Конечности</option></select></div>
+      <div class="field"><label>Броня цели</label><select id="w-armor"></select></div>
+      <div class="field"><label>Здоровье цели</label><input id="w-hp" type="number" min="1" step="10" value="100"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-armors" hidden>
+    <h3>Броня против выбранного оружия</h3>
+    <div class="compare-grid">
+      <div class="field"><label>Броня 1</label><select id="r0"></select></div>
+      <div class="field"><label>Броня 2</label><select id="r1"></select></div>
+      <div class="field"><label>Броня 3</label><select id="r2"></select></div>
+    </div>
+    <div class="controls" style="margin-top:16px">
+      <div class="field"><label>Оружие</label><select id="r-weapon"></select></div>
+      <div class="field"><label>Патрон</label><select id="r-ammo"></select></div>
+      <div class="field"><label>Заточка</label><select id="r-up"></select></div>
+      <div class="field"><label>Дистанция, м</label><input id="r-dist" type="number" min="0" step="1" value="25"></div>
+      <div class="field"><label>Зона</label><select id="r-zone"><option value="torso">Корпус</option><option value="head">Голова</option><option value="limb">Конечности</option></select></div>
+      <div class="field"><label>Здоровье цели</label><input id="r-hp" type="number" min="1" step="10" value="100"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-items" hidden>
+    <h3>Предметы и аукцион</h3>
+    <div class="compare-grid">
+      <div class="field"><label>Предмет 1</label><select id="i0"></select></div>
+      <div class="field"><label>Предмет 2</label><select id="i1"></select></div>
+      <div class="field"><label>Предмет 3</label><select id="i2"></select></div>
+    </div>
+  </div>
+
+  <div class="panel" id="result"><h3>Загрузка данных…</h3></div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--text)">parszone</b> © 2026 — некоммерческий фанатский проект. Не связан с EXBO и не одобрен ими. Названия и предметы игры принадлежат EXBO.</p>
+    <p>Данные оружия, патронов и брони: официальная база <a href="https://github.com/EXBO-Studio/stalzone-database" target="_blank" rel="noopener">EXBO-Studio/stalzone-database</a>, лицензия Apache 2.0. Аукционные данные — через официальный API EXBO.</p>
+  </div>
+</footer>
+
+<script>
+let DB = { weapons: [], armors: [], bullets: [], catalog: [], auction: [] };
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const num = (value, digits = 1) => Number.isFinite(value) ? value.toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '∞';
+const money = value => value == null ? '—' : Math.round(value).toLocaleString('ru-RU') + ' ₽';
+const time = value => value ? new Date(value).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const ttkText = value => !Number.isFinite(value) ? '∞' : value >= 1 ? num(value, 2) + ' с' : Math.round(value * 1000) + ' мс';
+const categoryNames = { artefact: 'Артефакт', misc: 'Прочее', other: 'Другое', cosmetics: 'Косметика', supply: 'Расходник' };
+
+function fetchJson(path) {
+  return fetch(path, { cache: 'no-cache' }).then(r => {
+    if (!r.ok) throw new Error(path + ': ' + r.status);
+    return r.json();
+  });
+}
+
+function fillWeaponSelect(select, selected, placeholder = '— не выбрано —') {
+  select.innerHTML = '';
+  const blank = document.createElement('option');
+  blank.value = '-1'; blank.textContent = placeholder; select.appendChild(blank);
+  const groups = {};
+  DB.weapons.forEach((w, i) => { (groups[w.cls] = groups[w.cls] || []).push([i, w]); });
+  Object.keys(groups).sort((a, b) => a.localeCompare(b, 'ru')).forEach(cls => {
+    const group = document.createElement('optgroup'); group.label = cls;
+    groups[cls].sort((a, b) => a[1].name.localeCompare(b[1].name, 'ru')).forEach(([i, w]) => {
+      const option = document.createElement('option'); option.value = i; option.textContent = w.name; group.appendChild(option);
+    });
+    select.appendChild(group);
+  });
+  select.value = String(selected);
+}
+
+function fillArmorSelect(select, selected, blankText = 'Без брони') {
+  select.innerHTML = '';
+  const blank = document.createElement('option'); blank.value = '-1'; blank.textContent = blankText; select.appendChild(blank);
+  DB.armors.forEach((a, i) => {
+    const option = document.createElement('option'); option.value = i; option.textContent = `${a.name} — ПУ ${a.pu}`; select.appendChild(option);
+  });
+  select.value = String(selected);
+}
+
+function fillCatalogSelect(select, selected) {
+  select.innerHTML = '';
+  const groups = {};
+  DB.catalog.forEach((item, i) => { (groups[item.cat] = groups[item.cat] || []).push([i, item]); });
+  Object.keys(groups).sort((a, b) => (categoryNames[a] || a).localeCompare(categoryNames[b] || b, 'ru')).forEach(cat => {
+    const group = document.createElement('optgroup'); group.label = categoryNames[cat] || cat;
+    groups[cat].sort((a, b) => a[1].name.localeCompare(b[1].name, 'ru')).forEach(([i, item]) => {
+      const option = document.createElement('option'); option.value = i; option.textContent = item.name; group.appendChild(option);
+    });
+    select.appendChild(group);
+  });
+  select.value = String(selected);
+}
+
+function fillAmmo(select, weaponIndex, selected = -1, reset = false) {
+  select.innerHTML = '';
+  const weapon = DB.weapons[weaponIndex];
+  if (!weapon) {
+    select.disabled = true;
+    const option = document.createElement('option'); option.value = '-1'; option.textContent = 'Сначала выберите оружие'; select.appendChild(option);
+    return;
+  }
+  select.disabled = false;
+  const compatible = DB.bullets.map((bullet, i) => ({ bullet, i }))
+    .filter(x => x.bullet.type === weapon.ammo)
+    .sort((a, b) => b.bullet.pen - a.bullet.pen);
+  const none = document.createElement('option'); none.value = '-1'; none.textContent = 'Без патрона'; select.appendChild(none);
+  compatible.forEach(({ bullet, i }) => {
+    const option = document.createElement('option'); option.value = i;
+    option.textContent = `${bullet.name} (${bullet.pen >= 0 ? '+' : ''}${bullet.pen} пробития)`; select.appendChild(option);
+  });
+  const valid = compatible.some(x => x.i === selected);
+  select.value = String(!reset && valid ? selected : compatible.length ? compatible[0].i : -1);
+}
+
+function fillLevels(select) {
+  select.innerHTML = '';
+  for (let i = 0; i <= 15; i++) {
+    const option = document.createElement('option'); option.value = i; option.textContent = i === 0 ? '+0 (база)' : '+' + i; select.appendChild(option);
+  }
+  select.value = '15';
+}
+
+function falloff(weapon, level, distance) {
+  const levels = weapon.lvls || [];
+  const pair = levels[Math.min(level, levels.length - 1)] || [0, 0];
+  const [start, end] = pair;
+  const [damageStart, damageEnd, maxDistance] = weapon.falloff;
+  if (distance > maxDistance) return 0;
+  if (distance <= damageStart) return start;
+  if (distance < damageEnd && damageEnd !== damageStart) return start + (end - start) * (distance - damageStart) / (damageEnd - damageStart);
+  return end;
+}
+
+function calcWeapon(weapon, level, distance, ammoIndex, zoneMultiplier, hp, pu) {
+  const damage = falloff(weapon, level, distance) * zoneMultiplier;
+  const ammo = ammoIndex >= 0 ? DB.bullets[ammoIndex] : null;
+  const penetration = weapon.pen + (ammo ? ammo.pen : 0);
+  const effectivePu = Math.max(0, pu * (1 - Math.min(100, Math.max(-100, penetration)) / 100));
+  const effectiveHp = hp + effectivePu;
+  const shots = damage > 0 ? Math.ceil(effectiveHp / damage) : Infinity;
+  const magazine = Math.max(1, weapon.mag || 1);
+  const reloads = Number.isFinite(shots) ? Math.floor((shots - 1) / magazine) : 0;
+  const ttk = Number.isFinite(shots) ? (shots - 1) * 60 / weapon.rpm + reloads * weapon.reload : Infinity;
+  return { damage, effectivePu, shots, ttk, dps: damage * weapon.rpm / 60, reloads };
+}
+
+function renderWeapons() {
+  const slots = [0, 1, 2].map(slot => ({ slot, weaponIndex: +$('w' + slot).value })).filter(row => row.weaponIndex >= 0);
+  if (!slots.length) { $('result').innerHTML = '<h3>Выберите хотя бы одно оружие</h3>'; return; }
+  const level = +$('w-up').value;
+  const distance = Math.max(0, +$('w-dist').value || 0);
+  const hp = Math.max(1, +$('w-hp').value || 100);
+  const armorIndex = +$('w-armor').value;
+  const pu = armorIndex >= 0 ? DB.armors[armorIndex].pu : 0;
+  const zone = $('w-zone').value;
+  const rows = slots.map(({ slot, weaponIndex }) => {
+    const weapon = DB.weapons[weaponIndex];
+    const ammoIndex = +$('a' + slot).value;
+    const zoneMultiplier = zone === 'head' ? weapon.head : zone === 'limb' ? weapon.limb : 1;
+    const ammo = ammoIndex >= 0 ? DB.bullets[ammoIndex] : null;
+    return { weapon, ammo, result: calcWeapon(weapon, level, distance, ammoIndex, zoneMultiplier, hp, pu) };
+  });
+  const bestDps = Math.max(...rows.map(row => row.result.dps));
+  const finiteTtks = rows.map(row => row.result.ttk).filter(Number.isFinite);
+  const bestTtk = finiteTtks.length ? Math.min(...finiteTtks) : Infinity;
+  $('result').innerHTML = `
+    <h3>Оружие бок о бок</h3>
+    <div class="table-scroll"><table style="min-width:1050px"><thead><tr>
+      <th style="text-align:left">Оружие</th><th>Патрон</th><th>Урон</th><th>DPS</th><th>Пробитие</th><th>Выстрелов</th><th>ТТК</th><th>Магазин / перезарядка</th>
+    </tr></thead><tbody>${rows.map(row => {
+      const w = row.weapon, r = row.result;
+      const penetration = w.pen + (row.ammo ? row.ammo.pen : 0);
+      return `<tr><td>${esc(w.name)}<div style="font-size:11px;color:var(--muted);font-weight:400">${esc(w.cls)}</div></td>
+        <td>${esc(row.ammo ? row.ammo.name : 'без патрона')}</td>
+        <td>${num(r.damage)}</td><td class="${r.dps === bestDps && rows.length > 1 ? 'best' : ''}">${num(r.dps, 0)}</td>
+        <td>${num(penetration, 0)}</td><td>${Number.isFinite(r.shots) ? r.shots : '∞'}</td>
+        <td class="${r.ttk === bestTtk && rows.length > 1 ? 'best' : ''}">${ttkText(r.ttk)}</td>
+        <td>${num(w.mag, 0)} / ${num(w.reload)} с</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <div class="note">Цель: ${armorIndex >= 0 ? esc(DB.armors[armorIndex].name) : 'без брони'} · здоровье ${hp} · зона: ${zone === 'head' ? 'голова' : zone === 'limb' ? 'конечности' : 'корпус'}. DPS показан без перезарядки, ТТК учитывает перезарядку. Зеленым отмечены лучшие значения среди выбранных вариантов.</div>`;
+}
+
+function renderArmors() {
+  const weaponIndex = +$('r-weapon').value;
+  const weapon = DB.weapons[weaponIndex];
+  if (!weapon) { $('result').innerHTML = '<h3>Выберите оружие</h3>'; return; }
+  const ammoIndex = +$('r-ammo').value;
+  const level = +$('r-up').value;
+  const distance = Math.max(0, +$('r-dist').value || 0);
+  const hp = Math.max(1, +$('r-hp').value || 100);
+  const zone = $('r-zone').value;
+  const zoneMultiplier = zone === 'head' ? weapon.head : zone === 'limb' ? weapon.limb : 1;
+  const slots = [0, 1, 2].map(i => +$('r' + i).value);
+  const rows = slots.map(index => {
+    const armor = index >= 0 ? DB.armors[index] : { name: 'Без брони', cls: '—', pu: 0 };
+    return { armor, result: calcWeapon(weapon, level, distance, ammoIndex, zoneMultiplier, hp, armor.pu) };
+  });
+  $('result').innerHTML = `
+    <h3>Броня: ${esc(weapon.name)}</h3>
+    <div class="table-scroll"><table style="min-width:850px"><thead><tr><th style="text-align:left">Броня</th><th>Класс</th><th>ПУ</th><th>Эфф. ПУ</th><th>Выстрелов</th><th>ТТК</th></tr></thead><tbody>
+    ${rows.map(row => `<tr><td>${esc(row.armor.name)}</td><td>${esc(row.armor.cls)}</td><td>${num(row.armor.pu, 0)}</td><td>${num(row.result.effectivePu, 0)}</td><td>${Number.isFinite(row.result.shots) ? row.result.shots : '∞'}</td><td>${ttkText(row.result.ttk)}</td></tr>`).join('')}
+    </tbody></table></div><div class="note">Расчёт для ${esc(weapon.name)}: заточка +${level}, дистанция ${distance} м, здоровье ${hp}. Чем выше эффективная ПУ, тем сильнее защита.</div>`;
+}
+
+function renderItems() {
+  const slots = [0, 1, 2].map(i => +$('i' + i).value).filter(i => i >= 0);
+  if (!slots.length) { $('result').innerHTML = '<h3>Выберите хотя бы один предмет</h3>'; return; }
+  const auctionById = Object.fromEntries(DB.auction.map(item => [item.id, item]));
+  const rows = slots.map(index => {
+    const item = DB.catalog[index];
+    return { item, auction: auctionById[item.id] || {} };
+  });
+  $('result').innerHTML = `
+    <h3>Предметы и аукционные метрики</h3>
+    <div class="table-scroll"><table style="min-width:1050px"><thead><tr><th style="text-align:left">Предмет</th><th>Категория</th><th>ID</th><th>Лотов</th><th>Мин. цена</th><th>Последняя продажа</th><th>Средняя 24 ч</th><th>Продаж 24 ч</th></tr></thead><tbody>
+    ${rows.map(({ item, auction }) => `<tr><td>${esc(item.name)}</td><td>${esc(categoryNames[item.cat] || item.cat)}</td><td>${esc(item.id)}</td><td>${auction.lots ?? '—'}</td><td class="money">${money(auction.min_unit)}</td><td>${money(auction.last_unit)}<div style="font-size:11px;color:var(--muted)">${time(auction.last_time)}</div></td><td>${money(auction.avg24)}</td><td>${auction.sales24 ?? '—'}</td></tr>`).join('')}
+    </tbody></table></div><div class="note">Для артефактов и прочих предметов сейчас доступны каталог и аукционные метрики. Встроенные игровые характеристики в этом наборе данных отсутствуют, поэтому они не выдумываются.</div>`;
+}
+
+function setMode(mode) {
+  document.querySelectorAll('#modes button').forEach(button => button.classList.toggle('on', button.dataset.mode === mode));
+  ['weapons', 'armors', 'items'].forEach(name => { $('panel-' + name).hidden = name !== mode; });
+  if (mode === 'weapons') renderWeapons();
+  if (mode === 'armors') renderArmors();
+  if (mode === 'items') renderItems();
+}
+
+function init() {
+  [0, 1, 2].forEach(i => {
+    fillWeaponSelect($('w' + i), [0, 1, -1][i]);
+    fillAmmo($('a' + i), [0, 1, -1][i], -1, true);
+    fillArmorSelect($('r' + i), [0, 1, 2][i], 'Без брони');
+    fillCatalogSelect($('i' + i), [0, 1, 2][i]);
+    $('w' + i).addEventListener('change', () => {
+      fillAmmo($('a' + i), +$('w' + i).value, -1, true); renderWeapons();
+    });
+    $('a' + i).addEventListener('change', renderWeapons);
+    $('r' + i).addEventListener('change', renderArmors);
+    $('i' + i).addEventListener('change', renderItems);
+  });
+  fillWeaponSelect($('r-weapon'), 0, '— выберите оружие —');
+  fillAmmo($('r-ammo'), 0, -1, true);
+  fillLevels($('w-up')); fillLevels($('r-up'));
+  fillArmorSelect($('w-armor'), -1);
+  $('r-weapon').addEventListener('change', () => { fillAmmo($('r-ammo'), +$('r-weapon').value, -1, true); renderArmors(); });
+  $('r-ammo').addEventListener('change', renderArmors);
+  ['w-up', 'w-zone', 'w-armor'].forEach(id => $(id).addEventListener('change', renderWeapons));
+  ['w-dist', 'w-hp'].forEach(id => $(id).addEventListener('input', renderWeapons));
+  ['r-up', 'r-zone'].forEach(id => $(id).addEventListener('change', renderArmors));
+  ['r-dist', 'r-hp'].forEach(id => $(id).addEventListener('input', renderArmors));
+  document.querySelectorAll('#modes button').forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
+  setMode('weapons');
+}
+
+Promise.all([fetchJson('data/ttk.json'), fetchJson('data/catalog.json'), fetchJson('data/auction.json')])
+  .then(([ttk, catalog, auction]) => {
+    DB = { weapons: ttk.weapons || [], armors: ttk.armors || [], bullets: ttk.bullets || [], catalog: catalog.items || [], auction: auction.items || [] };
+    init();
+  })
+  .catch(error => { $('result').innerHTML = `<h3>Не удалось загрузить данные</h3><div class="note">${esc(error.message)}</div>`; });
+</script>
+
+</body>
+</html>

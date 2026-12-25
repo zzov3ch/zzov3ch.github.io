@@ -1,0 +1,22 @@
+name = "parszone-telegram-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+DATA_BASE_URL = "https://zzov3ch.github.io/data"
+AUCTION_PAGE_URL = "https://zzov3ch.github.io/auction.html"
+ALARM_MS = "300000"
+NOTIFY_COOLDOWN_MS = "900000"
+
+[[durable_objects.bindings]]
+name = "BOT"
+class_name = "TelegramBot"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TelegramBot"]
+
+# Watchdog only. The Durable Object alarm performs subscription checks.
+[triggers]
+crons = ["*/5 * * * *"]

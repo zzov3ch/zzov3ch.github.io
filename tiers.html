@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тир-листы — parszone</title>
+<meta name="description" content="Тир-листы STALZONE по данным parszone: оружие по условному DPS, броня по ПУ и личная подборка с сохранением в браузере.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
+<style>
+.btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-2); border-radius: 8px; background: var(--panel-2); color: var(--text); padding: 9px 14px; font: 700 13px var(--mono); cursor: pointer; }
+.btn:hover { border-color: var(--acid); text-decoration: none; }
+.btn.primary { background: var(--acid); color: #0b0e0a; border-color: var(--acid); }
+.btn.danger:hover { border-color: #ef6461; color: #ef6461; }
+.tier-list { display: grid; gap: 10px; margin-top: 18px; }
+.tier-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.tier-label { display: flex; align-items: center; justify-content: center; border-radius: 9px; font: 900 22px var(--mono); color: #0b0e0a; }
+.tier-S { background: #f87171; } .tier-A { background: #ffb02e; } .tier-B { background: #a3e635; } .tier-C { background: #38bdf8; } .tier-D { background: #98a58e; }
+.tier-items { display: flex; flex-wrap: wrap; gap: 7px; align-content: flex-start; min-height: 48px; padding: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; }
+.tier-items.drag-over { border-color: var(--acid); background: rgba(163,230,53,.06); }
+.tier-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12.5px; }
+.tier-chip[draggable="true"] { cursor: grab; }
+.tier-chip .tier-meta { color: var(--muted); font: 11px var(--mono); white-space: nowrap; }
+.tier-chip .remove-chip { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 17px; line-height: 1; padding: 0 2px; }
+.tier-chip .remove-chip:hover { color: #ef6461; }
+.tier-empty { color: var(--soon); font-size: 12.5px; padding: 7px; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) { .tier-row { grid-template-columns: 44px minmax(0, 1fr); } .tier-label { font-size: 18px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html"><span class="gem">P</span> <span class="nick">parszone</span></a>
+    <nav class="links">
+      <a href="index.html">Главная</a>
+      <a href="upgrade.html">Заточка артефактов</a>
+      <a href="compare.html">Сравнение</a>
+      <a href="auction.html">Аукцион</a>
+      <a href="deals.html">Сигналы</a>
+      <a href="ttk.html">ТТК</a>
+      <a href="tiers.html" class="active">Тир-листы</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="crumb"><a href="index.html">Главная</a><span class="sep">/</span><span class="now">Тир-листы</span></div>
+  <div class="page-head">
+    <h1>Тир-листы <span class="badge go">✓ работает</span></h1>
+    <p>Быстрый обзор по данным parszone и личная подборка. Автоматические тир-листы — не официальные рейтинги EXBO: методика указана под настройками.</p>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="field">
+        <label>Рейтинг</label>
+        <select id="source">
+          <option value="weapons">Оружие · условный DPS</option>
+          <option value="armors">Броня · ПУ</option>
+          <option value="custom">Своя подборка</option>
+        </select>
+      </div>
+      <div class="field" id="level-field">
+        <label>Заточка для оружия</label><select id="level"></select>
+      </div>
+      <div class="field" id="distance-field">
+        <label>Дистанция, м</label><input id="distance" type="number" min="0" step="1" value="25">
+      </div>
+      <div class="field"><label>Действие</label><button type="button" class="btn" id="refresh">Обновить</button></div>
+    </div>
+    <div class="note" id="method"></div>
+  </div>
+
+  <div class="panel" id="custom-panel" hidden>
+    <h3>Добавить предмет в свою подборку</h3>
+    <div class="controls">
+      <div class="field"><label>Категория</label><select id="custom-category"><option value="weapons">Оружие</option><option value="armors">Броня</option><option value="items">Артефакты и предметы</option></select></div>
+      <div class="field"><label>Поиск</label><input id="custom-search" type="text" placeholder="начните вводить название…" autocomplete="off"></div>
+      <div class="field"><label>Предмет</label><select id="custom-item"></select></div>
+      <div class="field"><label>Тир</label><select id="custom-tier"><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+      <div class="field"><label>&nbsp;</label><button type="button" class="btn primary" id="add-item">Добавить</button></div>
+    </div>
+    <div class="note" id="custom-status">Изменения сохраняются в этом браузере. Добавьте существующий предмет в другой тир, чтобы переместить его; на телефоне это удобнее перетаскивания.</div>
+    <div style="margin-top:12px"><button type="button" class="btn danger" id="reset-custom">Сбросить мою подборку</button></div>
+  </div>
+
+  <div class="panel">
+    <h3 id="tiers-title">Тир-лист</h3>
+    <div class="tier-list" id="tiers"></div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--text)">parszone</b> © 2026 — некоммерческий фанатский проект. Не связан с EXBO и не одобрен ими. Названия и предметы игры принадлежат EXBO.</p>
+    <p>Данные предметов: официальная база <a href="https://github.com/EXBO-Studio/stalzone-database" target="_blank" rel="noopener">EXBO-Studio/stalzone-database</a>, лицензия Apache 2.0.</p>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const num = (value, digits = 0) => Number.isFinite(value) ? value.toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '—';
+const TIERS = ['S', 'A', 'B', 'C', 'D'];
+const STORAGE_KEY = 'parszone-tiers-v1';
+const categoryNames = { artefact: 'Артефакт', misc: 'Прочее', other: 'Другое', cosmetics: 'Косметика', supply: 'Расходник' };
+let DB = { weapons: [], armors: [], catalog: [] };
+let customItems = [];
+let customChoices = [];
+
+function fetchJson(path) {
+  return fetch(path, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); });
+}
+
+function loadCustom() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) customItems = saved.filter(item => item && typeof item.key === 'string' && typeof item.name === 'string' && TIERS.includes(item.tier));
+  } catch { customItems = []; }
+}
+
+function saveCustom() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(customItems)); }
+  catch { $('custom-status').textContent = 'Браузер запретил локальное сохранение — подборка останется только на этой странице.'; }
+}
+
+function falloff(weapon, level, distance) {
+  const pair = (weapon.lvls || [])[Math.min(level, (weapon.lvls || []).length - 1)] || [0, 0];
+  const [start, end] = pair;
+  const [damageStart, damageEnd, maxDistance] = weapon.falloff;
+  if (distance > maxDistance) return 0;
+  if (distance <= damageStart) return start;
+  if (distance < damageEnd && damageEnd !== damageStart) return start + (end - start) * (distance - damageStart) / (damageEnd - damageStart);
+  return end;
+}
+
+function autoRows() {
+  const source = $('source').value;
+  if (source === 'armors') {
+    return DB.armors.map((armor, i) => ({ key: 'a:' + i, name: armor.name, meta: 'ПУ ' + num(armor.pu), score: armor.pu })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ru'));
+  }
+  const level = +$('level').value;
+  const distance = Math.max(0, +$('distance').value || 0);
+  return DB.weapons.map(weapon => {
+    const score = falloff(weapon, level, distance) * weapon.rpm / 60;
+    return { key: 'w:' + weapon.id, name: weapon.name, meta: num(score) + ' DPS', score };
+  }).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ru'));
+}
+
+function distribute(rows) {
+  const grouped = Object.fromEntries(TIERS.map(tier => [tier, []]));
+  rows.forEach((row, index) => {
+    const share = rows.length ? index / rows.length : 0;
+    const tier = share < .10 ? 'S' : share < .30 ? 'A' : share < .60 ? 'B' : share < .85 ? 'C' : 'D';
+    grouped[tier].push(row);
+  });
+  return grouped;
+}
+
+function chip(item, editable) {
+  return `<span class="tier-chip" data-key="${esc(item.key)}" draggable="${editable ? 'true' : 'false'}">
+    <span>${esc(item.name)}</span>${item.meta ? `<span class="tier-meta">${esc(item.meta)}</span>` : ''}
+    ${editable ? `<button type="button" class="remove-chip" data-key="${esc(item.key)}" aria-label="Удалить ${esc(item.name)}">×</button>` : ''}
+  </span>`;
+}
+
+function renderTiers() {
+  const source = $('source').value;
+  const editable = source === 'custom';
+  let grouped;
+  if (editable) {
+    grouped = Object.fromEntries(TIERS.map(tier => [tier, customItems.filter(item => item.tier === tier)]));
+    $('tiers-title').textContent = 'Моя подборка';
+    $('method').textContent = 'Личные тир-листы хранятся только в этом браузере. Перетаскивайте карточки между рядами или используйте форму добавления.';
+  } else {
+    grouped = distribute(autoRows());
+    $('tiers-title').textContent = source === 'armors' ? 'Броня по ПУ' : 'Оружие по условному DPS';
+    $('method').textContent = source === 'armors'
+      ? 'Сортировка по пулестойкости (ПУ). Процентили текущего списка: S — 0–10%, A — 10–30%, B — 30–60%, C — 60–85%, D — 85–100%. Это не официальная оценка баланса.'
+      : 'Условный DPS = урон на выбранной заточке и дистанции × RPM / 60. Без перезарядки, эффектов патронов, брони и зонных множителей. Процентили текущего списка: S — 0–10%, A — 10–30%, B — 30–60%, C — 60–85%, D — 85–100%. Это не официальный рейтинг.';
+  }
+  $('tiers').innerHTML = TIERS.map(tier => {
+    const items = grouped[tier] || [];
+    return `<div class="tier-row"><div class="tier-label tier-${tier}">${tier}</div><div class="tier-items" data-tier="${tier}">
+      ${items.length ? items.map(item => chip(item, editable)).join('') : `<span class="tier-empty">${editable ? 'Перетащите предмет сюда или добавьте его' : 'нет предметов'}</span>`}
+    </div></div>`;
+  }).join('');
+}
+
+function updateMode() {
+  const source = $('source').value;
+  $('custom-panel').hidden = source !== 'custom';
+  $('level-field').hidden = source !== 'weapons';
+  $('distance-field').hidden = source !== 'weapons';
+  if (source === 'custom') fillCustomChoices();
+  renderTiers();
+}
+
+function choicesForCategory() {
+  const category = $('custom-category').value;
+  const query = $('custom-search').value.trim().toLocaleLowerCase('ru');
+  let choices;
+  if (category === 'weapons') choices = DB.weapons.map(w => ({ key: 'w:' + w.id, name: w.name, meta: w.cls, category }));
+  else if (category === 'armors') choices = DB.armors.map((a, i) => ({ key: 'a:' + i, name: a.name, meta: 'ПУ ' + num(a.pu), category }));
+  else choices = DB.catalog.map(item => ({ key: 'c:' + item.id, name: item.name, meta: categoryNames[item.cat] || item.cat, category }));
+  return choices.filter(choice => !query || choice.name.toLocaleLowerCase('ru').includes(query)).sort((a, b) => a.name.localeCompare(b.name, 'ru')).slice(0, 200);
+}
+
+function fillCustomChoices() {
+  customChoices = choicesForCategory();
+  const select = $('custom-item');
+  const previous = select.value;
+  select.innerHTML = '';
+  if (!customChoices.length) {
+    const option = document.createElement('option'); option.value = ''; option.textContent = 'Ничего не найдено'; select.appendChild(option); select.disabled = true; return;
+  }
+  select.disabled = false;
+  customChoices.forEach(choice => {
+    const option = document.createElement('option'); option.value = choice.key; option.textContent = `${choice.name} · ${choice.meta || ''}`; select.appendChild(option);
+  });
+  if (customChoices.some(choice => choice.key === previous)) select.value = previous;
+}
+
+function addCustom() {
+  const choice = customChoices.find(item => item.key === $('custom-item').value);
+  if (!choice) return;
+  const tier = $('custom-tier').value;
+  const existing = customItems.find(item => item.key === choice.key);
+  if (existing) existing.tier = tier;
+  else customItems.push({ key: choice.key, name: choice.name, category: choice.category, tier });
+  saveCustom(); renderTiers();
+  $('custom-status').textContent = existing ? `«${choice.name}» перемещён в тир ${tier}.` : `«${choice.name}» добавлен в тир ${tier}.`;
+}
+
+$('tiers').addEventListener('click', event => {
+  const button = event.target.closest('.remove-chip');
+  if (!button || $('source').value !== 'custom') return;
+  customItems = customItems.filter(item => item.key !== button.dataset.key);
+  saveCustom(); renderTiers();
+});
+
+$('tiers').addEventListener('dragstart', event => {
+  const card = event.target.closest('.tier-chip');
+  if (!card || $('source').value !== 'custom') return;
+  event.dataTransfer.setData('text/plain', card.dataset.key);
+  event.dataTransfer.effectAllowed = 'move';
+});
+
+$('tiers').addEventListener('dragover', event => {
+  const zone = event.target.closest('.tier-items');
+  if (!zone || $('source').value !== 'custom') return;
+  event.preventDefault(); zone.classList.add('drag-over');
+});
+
+$('tiers').addEventListener('dragleave', event => {
+  const zone = event.target.closest('.tier-items'); if (zone) zone.classList.remove('drag-over');
+});
+
+$('tiers').addEventListener('drop', event => {
+  const zone = event.target.closest('.tier-items');
+  if (!zone || $('source').value !== 'custom') return;
+  event.preventDefault(); zone.classList.remove('drag-over');
+  const key = event.dataTransfer.getData('text/plain');
+  const item = customItems.find(entry => entry.key === key);
+  if (!item) return;
+  item.tier = zone.dataset.tier; saveCustom(); renderTiers();
+});
+
+$('source').addEventListener('change', updateMode);
+$('refresh').addEventListener('click', renderTiers);
+$('level').addEventListener('change', () => { if ($('source').value === 'weapons') renderTiers(); });
+$('distance').addEventListener('input', () => { if ($('source').value === 'weapons') renderTiers(); });
+$('custom-category').addEventListener('change', fillCustomChoices);
+$('custom-search').addEventListener('input', fillCustomChoices);
+$('add-item').addEventListener('click', addCustom);
+$('reset-custom').addEventListener('click', () => {
+  if (!customItems.length || confirm('Удалить все предметы из вашей подборки?')) {
+    customItems = []; saveCustom(); renderTiers(); $('custom-status').textContent = 'Подборка очищена.';
+  }
+});
+
+function init() {
+  const level = $('level'); level.innerHTML = '';
+  for (let i = 0; i <= 15; i++) { const option = document.createElement('option'); option.value = i; option.textContent = i === 0 ? '+0 (база)' : '+' + i; level.appendChild(option); }
+  level.value = '15';
+  loadCustom(); updateMode();
+}
+
+Promise.all([fetchJson('data/ttk.json'), fetchJson('data/catalog.json')])
+  .then(([ttk, catalog]) => {
+    DB = { weapons: ttk.weapons || [], armors: ttk.armors || [], catalog: catalog.items || [] };
+    init();
+  })
+  .catch(error => { $('tiers').innerHTML = `<div class="note"><b>Не удалось загрузить данные:</b> ${esc(error.message)}</div>`; });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,97 @@
+name: Deploy Telegram bot
+
+# Manual deployment keeps production changes under your control.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parszone-telegram-bot-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TELEGRAM_BOT_TOKEN TELEGRAM_WEBHOOK_SECRET; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required secret: $name"
+              exit 1
+            fi
+          done
+          echo "All required secrets are present"
+
+      - name: Deploy Worker with secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          cd telegram-bot
+          secrets_file="$(mktemp)"
+          trap 'rm -f "$secrets_file"' EXIT
+          SECRETS_FILE="$secrets_file" python3 - <<'PY'
+          import json
+          import os
+
+          names = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET")
+          with open(os.environ["SECRETS_FILE"], "w", encoding="utf-8") as fh:
+              json.dump({name: os.environ[name] for name in names}, fh)
+          PY
+
+          npx --yes wrangler@4.177.0 deploy --secrets-file "$secrets_file"
+
+      # Optional: set repository variable TELEGRAM_WEBHOOK_URL to the full
+      # https://<worker>.<subdomain>.workers.dev/telegram URL after first deploy.
+      - name: Configure Telegram webhook
+        if: vars.TELEGRAM_WEBHOOK_URL != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
+          TELEGRAM_WEBHOOK_URL: ${{ vars.TELEGRAM_WEBHOOK_URL }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          payload = json.dumps({
+              "url": os.environ["TELEGRAM_WEBHOOK_URL"],
+              "secret_token": os.environ["TELEGRAM_WEBHOOK_SECRET"],
+          }).encode()
+          request = urllib.request.Request(
+              f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/setWebhook",
+              data=payload,
+              headers={"Content-Type": "application/json"},
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  result = json.load(response)
+          except Exception as error:
+              # Do not print the exception: it can contain the token in the URL.
+              print(f"Telegram setWebhook failed: {type(error).__name__}")
+              raise SystemExit(1)
+          if not result.get("ok"):
+              print("Telegram setWebhook returned an error")
+              raise SystemExit(1)
+          print("Telegram webhook configured")
+          PY
