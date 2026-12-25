@@ -1,0 +1,42 @@
+name: Collect auction
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"  # каждые 10 минут — предел для полного обхода каталога
+  workflow_dispatch:        # ручной запуск
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auction-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Сбор лотов и истории продаж
+        env:
+          STALZONE_CLIENT_ID: ${{ secrets.STALZONE_CLIENT_ID }}
+          STALZONE_CLIENT_SECRET: ${{ secrets.STALZONE_CLIENT_SECRET }}
+        run: python collect.py
+
+      - name: Коммит данных
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data
+          if git diff --cached --quiet; then
+            echo "Изменений нет"
+          else
+            git commit -m "chore: обновление цен аукциона"
+            git push
+          fi
