@@ -106,7 +106,7 @@ function render() {
 
 // Быстрый режим: Worker отдаёт данные с CORS и cache-control: no-store.
 const AUCTION_API_URL = "https://small-wildflower-e62b.zaharkhandoshka-39d.workers.dev/auction.json";
-const POLL_MS = 20000;
+const POLL_MS = 10000;
 const ago = s => {
   const min = Math.max(0, Math.floor((Date.now() - new Date(s)) / 60000));
   if (min < 1) return "только что";
