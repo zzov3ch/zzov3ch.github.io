@@ -17,11 +17,13 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import time
 
 REPO = "https://github.com/EXBO-Studio/stalzone-database.git"
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.environ.get("SZDB_PATH") or os.path.join(HERE, ".szdb", "db")
+# база весит ~140 МБ, поэтому по умолчанию качаем во временную папку, а не в проект
+DB = os.environ.get("SZDB_PATH") or os.path.join(tempfile.gettempdir(), "szdb", "db")
 TTL = 24 * 3600
 
 

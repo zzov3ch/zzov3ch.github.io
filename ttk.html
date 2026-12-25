@@ -26,6 +26,11 @@
 
 <div class="wrap">
 
+  <div class="crumb">
+    <a href="index.html">Главная</a><span class="sep">/</span>
+    <span class="now">ТТК</span>
+  </div>
+
   <div class="page-head">
     <h1>ТТК — время убийства <span class="badge go">✓ работает</span></h1>
     <p>Сколько выстрелов и секунд нужно оружию, чтобы убить цель: спад урона по дистанции, заточка до +15, патроны с пробитием, голова и конечности. Данные — официальная база EXBO.</p>
@@ -79,7 +84,7 @@
   </div>
 
   <div class="panel" id="compare-panel">
-    <h3>Тот же ствол против всех бронь</h3>
+    <h3>Тот же ствол против всей брони</h3>
     <div class="table-scroll">
       <table id="tbl">
         <thead>
@@ -99,7 +104,7 @@
   </div>
 
   <div class="note" style="margin:18px 0 30px">
-    Модель упрощённая: попадания точные (без промахов), элементальный урон патронов и эффекты (кровотечение) не учитываются — только чистый урон и пробитие. Перезарядка в расчёт включена, если выстрелов больше магазина. Реальные бой может отличаться из-за артефактов, еды и модулей.
+    Модель упрощённая: попадания точные (без промахов), элементальный урон патронов и эффекты (кровотечение) не учитываются — только чистый урон и пробитие. Перезарядка в расчёт включена, если выстрелов больше магазина. Реальный бой может отличаться из-за артефактов, еды и модулей.
   </div>
 
 </div>
@@ -230,14 +235,13 @@ function render() {
   $('zone').options[2].textContent = `Конечности (×${w.limb})`;
 
   const r = calcAgainst(w, lvl, dist, ammoIdx, zmult, hp, vit, pu);
-  const dps = isFinite(r.ttk) && r.ttk > 0
-    ? (r.dmg * w.rpm / 60) : 0;
+  const dps = r.dmg * w.rpm / 60;
 
   $('stats').innerHTML = `
     <div class="stat"><div class="k">ТТК · ${zname}</div><div class="v acc">${fmtTtk(r.ttk)}</div></div>
     <div class="stat"><div class="k">Выстрелов</div><div class="v">${isFinite(r.shots) ? r.shots : '∞'}</div></div>
     <div class="stat"><div class="k">Урон/выстрел</div><div class="v">${r.dmg.toFixed(1)}</div></div>
-    <div class="stat"><div class="k">DPS (корпус)</div><div class="v amber">${dps.toFixed(0)}</div></div>
+    <div class="stat"><div class="k">DPS · ${zname}</div><div class="v amber">${dps.toFixed(0)}</div></div>
     <div class="stat"><div class="k">Эфф. ПУ цели</div><div class="v">${r.puE.toFixed(0)}</div></div>
     <div class="stat"><div class="k">EHP цели</div><div class="v">${r.ehp.toFixed(0)}</div></div>`;
 

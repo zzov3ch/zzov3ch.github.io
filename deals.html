@@ -32,8 +32,8 @@
   </div>
 
   <div class="page-head">
-    <h1>Сигналы: ниже рынка <span class="badge go">✓ обновляется каждые 5 мин</span></h1>
-    <p>Лоты, чья минимальная цена ниже рыночной (медианы последних продаж) на <b id="thr">10%</b> и больше. Рынок считается по последним сделкам — чем быстрее зайдёшь в игру, тем выше шанс купить.</p>
+    <h1>Сигналы: ниже рынка <span class="badge go">✓ работает</span></h1>
+    <p>Лоты, чья минимальная цена ниже рыночной (дешёвой четверти последних продаж) на <b id="thr">10%</b> и больше. Рынок считается по последним сделкам — чем быстрее зайдёшь в игру, тем выше шанс купить.</p>
   </div>
 
   <div class="panel">
@@ -64,7 +64,7 @@
       </table>
     </div>
 
-    <div class="note" id="empty" style="display:none">Пока сигналов нет. Сборщик проверяет 117 предметов каждые 5 минут — как только кто-то выставит дешевле рынка, лот появится здесь.</div>
+    <div class="note" id="empty" style="display:none">Пока сигналов нет. Когда кто-то выставит лот дешевле рынка, он появится здесь после очередного сбора.</div>
   </div>
 
 </div>
@@ -100,20 +100,44 @@ function render() {
     </tr>`).join("");
 }
 
-fetch("data/deals.json")
-  .then(r => { if (!r.ok) throw new Error("no data"); return r.json(); })
-  .then(d => {
-    DEALS = d.deals || [];
-    if (d.threshold != null) document.getElementById("thr").textContent = Math.round(d.threshold * 100) + "%";
-    document.getElementById("upd").textContent = fmtT(d.updated) + " (UTC)";
-    document.getElementById("empty").style.display = DEALS.length ? "none" : "";
-    render();
-  })
-  .catch(() => {
-    document.getElementById("upd").textContent = "нет данных";
-    document.getElementById("empty").style.display = "";
-  });
+const ago = s => {
+  const min = Math.max(0, Math.floor((Date.now() - new Date(s)) / 60000));
+  if (min < 1) return "только что";
+  if (min < 60) return min + " мин назад";
+  return Math.floor(min / 60) + " ч " + (min % 60) + " мин назад";
+};
 
+let updatedAt = null;
+let loading = false;
+
+async function loadDeals() {
+  if (loading) return;
+  loading = true;
+  try {
+    const res = await fetch("data/deals.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error("no data");
+    const d = await res.json();
+    if (d.updated !== updatedAt) {
+      updatedAt = d.updated;
+      DEALS = d.deals || [];
+      if (d.threshold != null) document.getElementById("thr").textContent = Math.round(d.threshold * 100) + "%";
+      render();
+    }
+    document.getElementById("upd").textContent = updatedAt ? fmtT(updatedAt) + " · " + ago(updatedAt) : "—";
+    document.getElementById("empty").style.display = DEALS.length ? "none" : "";
+  } catch {
+    if (!DEALS.length) {
+      document.getElementById("upd").textContent = "нет данных";
+      document.getElementById("empty").style.display = "";
+    }
+  } finally {
+    loading = false;
+  }
+}
+
+loadDeals();
+setInterval(() => { if (!document.hidden) loadDeals(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadDeals(); });
 document.getElementById("q").addEventListener("input", render);
 </script>
 

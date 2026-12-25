@@ -33,7 +33,7 @@
 
   <div class="page-head">
     <h1>Аукцион: живые цены <span class="badge go">✓ работает</span></h1>
-    <p>Активные лоты и цена последних продаж по официальному API EXBO, сервер RU. Цены — за единицу предмета. Страница проверяет источник каждые 20 секунд; время последнего снимка показано справа.</p>
+    <p>Активные лоты и цена последних продаж по официальному API EXBO, сервер RU. Цены — за единицу предмета.</p>
   </div>
 
   <div class="panel">
@@ -103,34 +103,49 @@ function render() {
     </tr>`).join("");
 }
 
-// После деплоя fast-auction Worker замени адрес на
+// Быстрый режим: после деплоя Worker из папки fast-auction замени адрес на
 // https://<worker>.workers.dev/auction.json — остальное менять не нужно.
 const AUCTION_API_URL = "data/auction.json";
-const AUCTION_POLL_MS = 20000;
-let auctionLoading = false;
+const POLL_MS = 20000;
+const ago = s => {
+  const min = Math.max(0, Math.floor((Date.now() - new Date(s)) / 60000));
+  if (min < 1) return "только что";
+  if (min < 60) return min + " мин назад";
+  return Math.floor(min / 60) + " ч " + (min % 60) + " мин назад";
+};
+
+let updatedAt = null;
+let loading = false;
 
 async function loadAuction() {
-  if (auctionLoading) return;
-  auctionLoading = true;
+  if (loading) return;
+  loading = true;
   try {
-    const sep = AUCTION_API_URL.includes("?") ? "&" : "?";
-    const res = await fetch(AUCTION_API_URL + sep + "_=" + Date.now(), { cache: "no-store" });
+    // no-cache: браузер переспрашивает сервер и не скачивает файл, если он не менялся
+    const res = await fetch(AUCTION_API_URL, { cache: "no-cache" });
     if (!res.ok) throw new Error("no data");
     const d = await res.json();
-    ITEMS = d.items || [];
-    document.getElementById("upd").textContent = fmtT(d.updated) + " (UTC)";
+    if (d.updated !== updatedAt) {
+      updatedAt = d.updated;
+      ITEMS = d.items || [];
+      render();
+    }
+    document.getElementById("upd").textContent = updatedAt ? fmtT(updatedAt) + " · " + ago(updatedAt) : "—";
     document.getElementById("empty").style.display = ITEMS.length ? "none" : "";
-    render();
   } catch {
-    document.getElementById("upd").textContent = "нет данных";
-    document.getElementById("empty").style.display = "";
+    // при разовом сбое сети оставляем уже показанную таблицу
+    if (!ITEMS.length) {
+      document.getElementById("upd").textContent = "нет данных";
+      document.getElementById("empty").style.display = "";
+    }
   } finally {
-    auctionLoading = false;
+    loading = false;
   }
 }
 
 loadAuction();
-setInterval(loadAuction, AUCTION_POLL_MS);
+setInterval(() => { if (!document.hidden) loadAuction(); }, POLL_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAuction(); });
 document.getElementById("q").addEventListener("input", render);
 </script>
 
