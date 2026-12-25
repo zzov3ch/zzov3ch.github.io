@@ -55,7 +55,7 @@
 ## Подключение к сайту
 
 После деплоя адрес будет примерно таким:
-`https://parszone-auction.<твой-subdomain>.workers.dev`.
+`https://small-wildflower-e62b.<твой-subdomain>.workers.dev`.
 
 В `auction.html` найди константу:
 ```js
@@ -63,7 +63,7 @@ const AUCTION_API_URL = "data/auction.json";
 ```
 и замени её на:
 ```js
-const AUCTION_API_URL = "https://parszone-auction.<твой-subdomain>.workers.dev/auction.json";
+const AUCTION_API_URL = "https://small-wildflower-e62b.<твой-subdomain>.workers.dev/auction.json";
 ```
 Страница уже умеет проверять источник каждые 20 секунд с `cache: "no-store"`.
 Пока Worker не задеплоен, текущий сайт не меняется.
