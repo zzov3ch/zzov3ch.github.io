@@ -19,13 +19,14 @@
 
 ## Запуск (0 ₽ в рамках Workers Free)
 
-1. Установи Node.js 22.19+ и Wrangler:
+1. Установи Node.js 22.19+ с nodejs.org, затем Wrangler:
    ```bash
    npm install -g wrangler
    ```
-2. Войди в свой Cloudflare аккаунт:
+2. Войди в свой Cloudflare аккаунт (бесплатный план, карта не нужна):
    ```bash
    npx wrangler login
+   npx wrangler whoami
    ```
 3. Перейди в папку и добавь ключи EXBO как секреты Worker, **не в код**:
    ```bash
@@ -33,6 +34,10 @@
    npx wrangler secret put STALZONE_CLIENT_ID
    npx wrangler secret put STALZONE_CLIENT_SECRET
    ```
+   `STALZONE_CLIENT_ID` — `6316`. `STALZONE_CLIENT_SECRET` — тот же ключ, что лежит
+   в GitHub Secrets: GitHub не показывает значения секретов, поэтому нужен исходный
+   ключ, который ты вводил при настройке сборщика. Если он не сохранился, выпусти
+   новый ключ EXBO и обнови **оба** места: GitHub Secret и Wrangler secret.
 4. Задеплой:
    ```bash
    npx wrangler deploy
@@ -61,7 +66,7 @@ const AUCTION_API_URL = "https://parszone-auction.<твой-subdomain>.workers.d
 - `node --check` для всех JS-файлов — успешно.
 - `wrangler deploy --dry-run` — конфигурация и Durable Object binding принимаются.
 - Локальный `wrangler dev`: `/status` и `/auction.json` возвращают 200, в ответе 117 предметов и 20 быстрых; alarm запускается.
-- Живой EXBO и реальный деплой Cloudflare не проверялись: ключи и Cloudflare-аккаунт находятся у тебя. Каркас не опубликован.
+- Живой EXBO и реальный деплой Cloudflare не проверялись: ключи и Cloudflare-аккаунт находятся у тебя. Код каркаса уже лежит в репозитории, но **сам Worker ещё не задеплоен**, поэтому сайт пока берёт `data/auction.json` напрямую с Pages.
 
 ## Ограничения бесплатного плана
 
