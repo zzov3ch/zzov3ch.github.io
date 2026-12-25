@@ -55,7 +55,7 @@
 ## Подключение к сайту
 
 После деплоя адрес будет примерно таким:
-`https://small-wildflower-e62b.<твой-subdomain>.workers.dev`.
+`https://small-wildflower-e62b.zaharkhandoshka-39d.workers.dev`.
 
 В `auction.html` найди константу:
 ```js
