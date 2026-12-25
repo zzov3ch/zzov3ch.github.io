@@ -2,7 +2,7 @@ name: Collect auction
 
 on:
   schedule:
-    - cron: "*/10 * * * *"  # каждые 10 минут — предел для полного обхода каталога
+    - cron: "*/5 * * * *"   # каждые 5 минут (полный цикл ~3 мин)
   workflow_dispatch:        # ручной запуск
 
 permissions:
@@ -27,6 +27,8 @@ jobs:
         env:
           STALZONE_CLIENT_ID: ${{ secrets.STALZONE_CLIENT_ID }}
           STALZONE_CLIENT_SECRET: ${{ secrets.STALZONE_CLIENT_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python collect.py
 
       - name: Коммит данных

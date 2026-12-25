@@ -7,6 +7,7 @@
 Результат — data/auction.json, его отдаёт статический сайт.
 """
 import calendar
+import hashlib
 import json
 import os
 import subprocess
@@ -23,7 +24,9 @@ REGION = os.environ.get("SZ_REGION", "RU")
 BASE = "https://eapi.stalzone.com"
 DB_DIR = "stalzone-db"
 OUT_PATH = "data/auction.json"
-PACE = 2.1  # сек между запросами — требование API
+PACE = float(os.environ.get("SZ_PACE", "0.5"))  # пауза между стартами запросов (проверено: 0.25–0.5с без 429)
+WORKERS = int(os.environ.get("SZ_WORKERS", "12"))
+THR = float(os.environ.get("DEAL_THRESHOLD", "0.10"))  # сигнал: мин. цена ниже рынка на 10%+
 MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "0"))
 KEYWORDS = ("батаре", "катализ", "реагент", "прото")
 
@@ -139,16 +142,19 @@ def collect_item(item):
     lots = (lots_resp or {}).get("lots") or []
     prices = (hist_resp or {}).get("prices") or []
 
-    min_unit = None
+    min_unit, min_lot, lot_units = None, None, []
     for lot in lots:
         buyout = lot.get("buyoutPrice") or 0
         amount = lot.get("amount") or 1
         if buyout > 0:
             unit = buyout / amount
-            min_unit = unit if min_unit is None else min(min_unit, unit)
+            lot_units.append(unit)
+            if min_unit is None or unit < min_unit:
+                min_unit = unit
+                min_lot = {"b": buyout, "a": amount, "s": lot.get("startTime")}
 
     now = time.time()
-    history, sales24, sum24 = [], 0, 0.0
+    history, sales24, sum24, hist_units = [], 0, 0.0, []
     last_unit = last_time = None
     for row in prices:
         amount = row.get("amount") or 1
@@ -161,6 +167,23 @@ def collect_item(item):
             sum24 += unit
         if ts:
             history.append({"u": round(unit), "t": row.get("time")})
+            hist_units.append(unit)
+
+    # Рыночный ориентир: 25-й процентиль последних продаж («дешёвая четверть»).
+    # Медиана не годится: у артефактов цена разъезжается из-за скрытых свойств
+    # (заряд, потенциал), которые API не отдаёт.
+    baseline = None
+    src = hist_units if len(hist_units) >= 5 else (lot_units if len(lot_units) >= 3 else [])
+    if src:
+        s = sorted(src)
+        baseline = s[len(s) // 4]
+    deal, fp = None, None
+    if baseline and min_unit and min_unit < baseline * (1 - THR):
+        fp = hashlib.sha1(
+            f"{item['id']}|{min_lot['b']}|{min_lot['a']}|{min_lot.get('s')}".encode()
+        ).hexdigest()[:16]
+        deal = {"baseline": round(baseline),
+                "discount": round((1 - min_unit / baseline) * 100, 1)}
 
     return {
         "id": item["id"],
@@ -173,7 +196,71 @@ def collect_item(item):
         "sales24": sales24,
         "avg24": round(sum24 / sales24) if sales24 else None,
         "history": history,
+        "deal": deal,
+        "fp": fp,
     }
+
+
+def _merge_deals(rows):
+    """Сигналы «ниже рынка»: складываем в data/deals.json, новые отделяем."""
+    path = os.path.join("data", "deals.json")
+    old = {}
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                old = {d["fp"]: d for d in json.load(fh).get("deals", [])}
+        except Exception:  # noqa: BLE001
+            old = {}
+    iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    fresh = []
+    for row in rows:
+        if not row.get("deal") or not row.get("fp"):
+            continue
+        rec = old.get(row["fp"])
+        if rec:
+            rec["last_seen"] = iso
+            rec["runs"] = rec.get("runs", 1) + 1
+        else:
+            rec = {"fp": row["fp"], "id": row["id"], "name": row["name"],
+                   "price": row["min_unit"], "baseline": row["deal"]["baseline"],
+                   "discount": row["deal"]["discount"],
+                   "first_seen": iso, "last_seen": iso, "runs": 1}
+            old[row["fp"]] = rec
+            fresh.append(rec)
+    # чистим сигналы старше 72 часов
+    now = time.time()
+    old = {fp: r for fp, r in old.items()
+           if now - (parse_time(r.get("last_seen")) or 0) <= 259200}
+    deals = sorted(old.values(), key=lambda r: -r["discount"])
+    os.makedirs("data", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"updated": iso, "threshold": THR, "count": len(deals),
+                   "deals": deals}, fh, ensure_ascii=False)
+    return {"count": len(deals), "fresh": fresh}
+
+
+def _notify_telegram(fresh):
+    """Push в Telegram — работает только если заданы секреты бота."""
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "")
+    if not tok or not chat or not fresh:
+        return
+    for rec in fresh:
+        text = (f"🔻 Сигнал: {rec['name']}\n"
+                f"Цена {rec['price']} ₽ вместо ~{rec['baseline']} ₽ "
+                f"(−{rec['discount']:.0f}%)\n"
+                f"Пока не продали — заходи в игру!")
+        body = json.dumps({"chat_id": chat, "text": text}).encode()
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{tok}/sendMessage", data=body,
+            headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                resp.read()
+            print(f"  телеграм: «{rec['name']}» отправлен", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  телеграм ошибка: {exc}", file=sys.stderr, flush=True)
+        time.sleep(0.4)
 
 
 def main():
@@ -183,10 +270,10 @@ def main():
     items = ensure_catalog()
     if MAX_ITEMS:
         items = items[:MAX_ITEMS]
-    print(f"Предметов к опросу: {len(items)} (регион {REGION}), потоков: 6", flush=True)
+    print(f"Предметов к опросу: {len(items)} (регион {REGION}), потоков: {WORKERS}, пауза {PACE}с", flush=True)
     out = []
     done = 0
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = [pool.submit(collect_item, it) for it in items]
         for fut in as_completed(futures):
             done += 1
@@ -200,12 +287,15 @@ def main():
             if done % 10 == 0:
                 print(f"  ...{done}/{len(items)}", flush=True)
     out.sort(key=lambda r: r["min_unit"] if r["min_unit"] is not None else 1 << 62)
+    deals = _merge_deals(out)
     payload = {"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "region": REGION, "count": len(out), "items": out}
     os.makedirs("data", exist_ok=True)
     with open(OUT_PATH, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False)
-    print(f"Готово: {len(out)} предметов → {OUT_PATH}", flush=True)
+    _notify_telegram(deals["fresh"])
+    print(f"Готово: {len(out)} предметов, сигналов: {deals['count']} "
+          f"(новых: {len(deals['fresh'])}) → {OUT_PATH}", flush=True)
 
 
 if __name__ == "__main__":

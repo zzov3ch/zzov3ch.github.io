@@ -17,6 +17,7 @@
       <a href="index.html">Главная</a>
       <a href="upgrade.html">Заточка артефактов</a>
       <a href="auction.html" class="active">Аукцион</a>
+      <a href="deals.html">Сигналы</a>
       <span class="soon">ТТК</span>
       <span class="soon">Тир-листы</span>
     </nav>
@@ -96,7 +97,7 @@ function render() {
     <tr>
       <td>${i.name}<div style="font-size:11px;color:var(--muted);font-weight:400">${i.id}</div></td>
       <td>${i.lots ?? "—"}</td>
-      <td class="money"><b>${fmtM(i.min_unit)}</b></td>
+      <td class="money"><b>${fmtM(i.min_unit)}</b>${i.deal ? ` <span class="badge wip" style="font-size:10px">−${i.deal.discount}%</span>` : ""}</td>
       <td>${fmtM(i.last_unit)} <span style="color:var(--muted);font-size:12px">${fmtT(i.last_time)}</span></td>
       <td>${i.sales24 ?? "—"}${i.avg24 ? ` <span style="color:var(--muted);font-size:12px">≈ ${fmtM(i.avg24)}</span>` : ""}</td>
     </tr>`).join("");
