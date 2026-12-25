@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ТТК — время убийства | parszone</title>
+<meta name="description" content="Калькулятор ТТК для STALZONE: сколько выстрелов и секунд нужно оружию, чтобы убить цель в выбранной броне — спад урона по дистанции, заточка, патроны, голова и конечности.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="index.html"><span class="gem">P</span> <span class="nick">parszone</span></a>
+    <nav class="links">
+      <a href="index.html">Главная</a>
+      <a href="upgrade.html">Заточка артефактов</a>
+      <a href="auction.html">Аукцион</a>
+      <a href="deals.html">Сигналы</a>
+      <a href="ttk.html" class="active">ТТК</a>
+      <span class="soon">Тир-листы</span>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="page-head">
+    <h1>ТТК — время убийства <span class="badge go">✓ работает</span></h1>
+    <p>Сколько выстрелов и секунд нужно оружию, чтобы убить цель: спад урона по дистанции, заточка до +15, патроны с пробитием, голова и конечности. Данные — официальная база EXBO.</p>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="field">
+        <label>Оружие</label>
+        <select id="wpn"></select>
+      </div>
+      <div class="field">
+        <label>Заточка</label>
+        <select id="up"></select>
+      </div>
+      <div class="field">
+        <label>Патрон</label>
+        <select id="ammo"></select>
+        <div class="hint" id="ammo-hint"></div>
+      </div>
+      <div class="field">
+        <label>Дистанция, м</label>
+        <input id="dist" type="number" min="0" step="1" value="25">
+      </div>
+      <div class="field">
+        <label>Зона попадания</label>
+        <select id="zone">
+          <option value="torso" selected>Корпус</option>
+          <option value="head">Голова</option>
+          <option value="limb">Конечности</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Броня цели</label>
+        <select id="armor"></select>
+      </div>
+      <div class="field">
+        <label>Здоровье цели</label>
+        <input id="hp" type="number" min="1" step="10" value="100">
+        <div class="hint">База 100; артефакты и еда добавляют — впишите итог</div>
+      </div>
+      <div class="field">
+        <label>Живучесть, %</label>
+        <input id="vit" type="number" min="0" step="5" value="0">
+        <div class="hint">Бонус живучести из сборки</div>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div class="note" id="wnote" style="margin-top:14px"></div>
+  </div>
+
+  <div class="panel" id="compare-panel">
+    <h3>Тот же ствол против всех бронь</h3>
+    <div class="table-scroll">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th style="text-align:left">Броня</th>
+            <th>Класс</th>
+            <th>ПУ</th>
+            <th>Эфф. ПУ</th>
+            <th>Выстрелов</th>
+            <th>ТТК</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="note" style="margin-top:10px">Таблица пересчитывается при смене оружия, патрона, дистанции и зоны.</div>
+  </div>
+
+  <div class="note" style="margin:18px 0 30px">
+    Модель упрощённая: попадания точные (без промахов), элементальный урон патронов и эффекты (кровотечение) не учитываются — только чистый урон и пробитие. Перезарядка в расчёт включена, если выстрелов больше магазина. Реальные бой может отличаться из-за артефактов, еды и модулей.
+  </div>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--text)">parszone</b> © 2026 — некоммерческий фанатский проект. Не связан с EXBO и не одобрен ими. Названия и предметы игры принадлежат EXBO.</p>
+    <p>Данные оружия, патронов и брони: официальная база <a href="https://github.com/EXBO-Studio/stalzone-database" target="_blank" rel="noopener">EXBO-Studio/stalzone-database</a>, лицензия Apache 2.0.</p>
+  </div>
+</footer>
+
+<script>
+let DB = null;
+
+const $ = id => document.getElementById(id);
+
+fetch('data/ttk.json').then(r => r.json()).then(d => { DB = d; init(); })
+  .catch(() => { $('stats').innerHTML = '<div class="stat"><div class="k">Ошибка</div><div class="v">нет данных</div></div>'; });
+
+function init() {
+  // оружие — сгруппировано по классам
+  const wp = $('wpn');
+  const groups = {};
+  DB.weapons.forEach((w, i) => { (groups[w.cls] = groups[w.cls] || []).push([i, w]); });
+  Object.keys(groups).sort().forEach(cls => {
+    const og = document.createElement('optgroup');
+    og.label = cls;
+    groups[cls].sort((a, b) => a[1].name.localeCompare(b[1].name, 'ru')).forEach(([i, w]) => {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = w.name;
+      og.appendChild(o);
+    });
+    wp.appendChild(og);
+  });
+
+  // заточка +0..+15
+  const up = $('up');
+  for (let i = 0; i <= 15; i++) {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = i === 0 ? '+0 (база)' : '+' + i;
+    up.appendChild(o);
+  }
+
+  // броня: по убыванию ПУ + «без брони»
+  const ar = $('armor');
+  const none = document.createElement('option');
+  none.value = -1; none.textContent = 'Без брони (0 ПУ)';
+  ar.appendChild(none);
+  DB.armors.forEach((a, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = `${a.name} — ПУ ${a.pu}`;
+    ar.appendChild(o);
+  });
+  ar.value = Math.floor(DB.armors.length / 2);   // медианная броня по умолчанию
+
+  wp.addEventListener('change', fillAmmo);
+  ['up', 'ammo', 'dist', 'zone', 'armor', 'hp', 'vit'].forEach(id =>
+    $(id).addEventListener('input', render));
+  fillAmmo();
+}
+
+function fillAmmo() {
+  const w = DB.weapons[+$('wpn').value];
+  const sel = $('ammo');
+  sel.innerHTML = '';
+  const list = DB.bullets.filter(b => b.type === w.ammo)
+    .sort((a, b) => b.pen - a.pen);
+  const none = document.createElement('option');
+  none.value = -1; none.textContent = list.length ? 'Без патрона (0 пробития)' : 'Патроны для этого типа не найдены';
+  sel.appendChild(none);
+  list.forEach((b, i) => {
+    const o = document.createElement('option');
+    o.value = DB.bullets.indexOf(b);
+    o.textContent = `${b.name} (${b.pen >= 0 ? '+' : ''}${b.pen} пробития)`;
+    sel.appendChild(o);
+  });
+  if (list.length) sel.value = DB.bullets.indexOf(list[0]);  // сильнейший патрон
+  render();
+}
+
+function falloff(w, lvl, dist) {
+  const [s0, e0] = w.lvls[Math.min(lvl, w.lvls.length - 1)];
+  const [ds, de, maxd] = w.falloff;
+  if (dist > maxd) return 0;
+  if (dist <= ds) return s0;
+  if (dist < de) return s0 + (e0 - s0) * (dist - ds) / (de - ds);
+  return e0;
+}
+
+function effPU(w, lvl, dist, ammoIdx, pu) {
+  const pen = w.pen + (ammoIdx >= 0 ? DB.bullets[ammoIdx].pen : 0);
+  return Math.max(0, pu * (1 - Math.min(100, Math.max(-100, pen)) / 100));
+}
+
+function calcAgainst(w, lvl, dist, ammoIdx, zoneMult, hp, vit, pu) {
+  const dmg = falloff(w, lvl, dist) * zoneMult;
+  const puE = effPU(w, lvl, dist, ammoIdx, pu);
+  const ehp = (hp + puE) * (1 + vit / 100);
+  if (dmg <= 0) return { dmg, puE, ehp, shots: Infinity, ttk: Infinity, reloads: 0 };
+  const shots = Math.ceil(ehp / dmg);
+  const reloads = Math.floor((shots - 1) / w.mag);
+  const ttk = (shots - 1) * 60 / w.rpm + reloads * w.reload;
+  return { dmg, puE, ehp, shots, ttk, reloads };
+}
+
+function fmtTtk(t) {
+  if (!isFinite(t)) return '∞';
+  if (t >= 1) return t.toFixed(2) + ' <small>с</small>';
+  return Math.round(t * 1000) + ' <small>мс</small>';
+}
+
+function render() {
+  if (!DB) return;
+  const w = DB.weapons[+$('wpn').value];
+  const lvl = +$('up').value;
+  const dist = Math.max(0, +$('dist').value || 0);
+  const ammoIdx = +$('ammo').value;
+  const hp = Math.max(1, +$('hp').value || 100);
+  const vit = Math.max(0, +$('vit').value || 0);
+  const armorIdx = +$('armor').value;
+  const pu = armorIdx >= 0 ? DB.armors[armorIdx].pu : 0;
+  const zone = $('zone').value;
+  const zmult = zone === 'head' ? w.head : zone === 'limb' ? w.limb : 1;
+  const zname = zone === 'head' ? 'голова' : zone === 'limb' ? 'конечности' : 'корпус';
+
+  // варианты зоны в подписи
+  $('zone').options[1].textContent = `Голова (×${w.head})`;
+  $('zone').options[2].textContent = `Конечности (×${w.limb})`;
+
+  const r = calcAgainst(w, lvl, dist, ammoIdx, zmult, hp, vit, pu);
+  const dps = isFinite(r.ttk) && r.ttk > 0
+    ? (r.dmg * w.rpm / 60) : 0;
+
+  $('stats').innerHTML = `
+    <div class="stat"><div class="k">ТТК · ${zname}</div><div class="v acc">${fmtTtk(r.ttk)}</div></div>
+    <div class="stat"><div class="k">Выстрелов</div><div class="v">${isFinite(r.shots) ? r.shots : '∞'}</div></div>
+    <div class="stat"><div class="k">Урон/выстрел</div><div class="v">${r.dmg.toFixed(1)}</div></div>
+    <div class="stat"><div class="k">DPS (корпус)</div><div class="v amber">${dps.toFixed(0)}</div></div>
+    <div class="stat"><div class="k">Эфф. ПУ цели</div><div class="v">${r.puE.toFixed(0)}</div></div>
+    <div class="stat"><div class="k">EHP цели</div><div class="v">${r.ehp.toFixed(0)}</div></div>`;
+
+  const ammo = ammoIdx >= 0 ? DB.bullets[ammoIdx] : null;
+  $('ammo-hint').textContent = ammo
+    ? Object.entries(ammo.eff).filter(([k]) => k !== 'Бронебойность')
+        .map(([k, v]) => `${k} ${v}`).join(' · ') || 'обычный патрон'
+    : 'пробитие не применяется';
+
+  $('wnote').innerHTML = `
+    <b style="color:var(--text)">${w.name}</b> · ${w.cls} · магазин ${w.mag} ·
+    перезарядка ${w.reload.toFixed(1)} с · дальность ${w.falloff[2]} м ·
+    урон ${falloff(w, lvl, 0).toFixed(1)} в ближнем бою (заточка +${lvl}) ·
+    ${ammo ? `патрон: ${ammo.name} (+${w.pen}+${ammo.pen} = ${w.pen + ammo.pen} пробития)` : 'без патрона'} ·
+    цель: ${armorIdx >= 0 ? DB.armors[armorIdx].name : 'без брони'}${r.reloads ? ` · перезарядок в бою: ${r.reloads}` : ''}`;
+
+  // таблица против всех бронь
+  const tbody = $('tbl').querySelector('tbody');
+  tbody.innerHTML = DB.armors.map((a, i) => {
+    const rr = calcAgainst(w, lvl, dist, ammoIdx, zmult, hp, vit, a.pu);
+    const hi = i === armorIdx ? ' style="background:rgba(163,230,53,.06)"' : '';
+    return `<tr${hi}>
+      <td style="text-align:left">${a.name}</td>
+      <td>${a.cls}</td>
+      <td>${a.pu}</td>
+      <td>${rr.puE.toFixed(0)}</td>
+      <td>${isFinite(rr.shots) ? rr.shots : '∞'}</td>
+      <td>${fmtTtk(rr.ttk)}</td></tr>`;
+  }).join('');
+}
+</script>
+
+</body>
+</html>

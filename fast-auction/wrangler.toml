@@ -1,0 +1,20 @@
+name = "parszone-auction"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+FALLBACK_URL = "https://zzov3ch.github.io/data/auction.json"
+
+[[durable_objects.bindings]]
+name = "AUCTION"
+class_name = "AuctionStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AuctionStore"]
+
+# Watchdog: если alarm когда-то остановился, раз в минуту перезапускаем его.
+# Это один из пяти бесплатных Cron Triggers Cloudflare.
+[triggers]
+crons = ["* * * * *"]

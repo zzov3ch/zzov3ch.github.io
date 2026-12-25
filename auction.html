@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Аукцион: живые цены — parszone</title>
-<meta name="description" content="Аукцион STALZONE: активные лоты и цена последних продаж, обновление каждый час.">
+<meta name="description" content="Аукцион STALZONE: активные лоты и цена последних продаж, автоматическое обновление.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
 </head>
@@ -18,7 +18,7 @@
       <a href="upgrade.html">Заточка артефактов</a>
       <a href="auction.html" class="active">Аукцион</a>
       <a href="deals.html">Сигналы</a>
-      <span class="soon">ТТК</span>
+      <a href="ttk.html">ТТК</a>
       <span class="soon">Тир-листы</span>
     </nav>
   </div>
@@ -32,8 +32,8 @@
   </div>
 
   <div class="page-head">
-    <h1>Аукцион: живые цены <span class="badge go">✓ обновляется каждый час</span></h1>
-    <p>Активные лоты и цена последних продаж по официальному API EXBO, сервер RU. Цены — за единицу предмета.</p>
+    <h1>Аукцион: живые цены <span class="badge go">✓ работает</span></h1>
+    <p>Активные лоты и цена последних продаж по официальному API EXBO, сервер RU. Цены — за единицу предмета. Страница проверяет источник каждые 20 секунд; время последнего снимка показано справа.</p>
   </div>
 
   <div class="panel">
@@ -63,7 +63,7 @@
       </table>
     </div>
 
-    <div class="note" id="empty" style="display:none">Данные ещё собираются — сборщик запускается каждый час, первый результат появится в ближайшее время.</div>
+    <div class="note" id="empty" style="display:none">Данные ещё собираются — подожди первый запуск сборщика.</div>
   </div>
 
 </div>
@@ -103,19 +103,34 @@ function render() {
     </tr>`).join("");
 }
 
-fetch("data/auction.json")
-  .then(r => { if (!r.ok) throw new Error("no data"); return r.json(); })
-  .then(d => {
+// После деплоя fast-auction Worker замени адрес на
+// https://<worker>.workers.dev/auction.json — остальное менять не нужно.
+const AUCTION_API_URL = "data/auction.json";
+const AUCTION_POLL_MS = 20000;
+let auctionLoading = false;
+
+async function loadAuction() {
+  if (auctionLoading) return;
+  auctionLoading = true;
+  try {
+    const sep = AUCTION_API_URL.includes("?") ? "&" : "?";
+    const res = await fetch(AUCTION_API_URL + sep + "_=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("no data");
+    const d = await res.json();
     ITEMS = d.items || [];
     document.getElementById("upd").textContent = fmtT(d.updated) + " (UTC)";
     document.getElementById("empty").style.display = ITEMS.length ? "none" : "";
     render();
-  })
-  .catch(() => {
+  } catch {
     document.getElementById("upd").textContent = "нет данных";
     document.getElementById("empty").style.display = "";
-  });
+  } finally {
+    auctionLoading = false;
+  }
+}
 
+loadAuction();
+setInterval(loadAuction, AUCTION_POLL_MS);
 document.getElementById("q").addEventListener("input", render);
 </script>
 
