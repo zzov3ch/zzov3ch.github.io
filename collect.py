@@ -11,9 +11,11 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 CID = os.environ.get("STALZONE_CLIENT_ID", "")
 CSEC = os.environ.get("STALZONE_CLIENT_SECRET", "")
@@ -26,10 +28,25 @@ MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "0"))
 KEYWORDS = ("батаре", "катализ", "реагент", "прото")
 
 
+_LAST_START = 0.0
+_THROTTLE_LOCK = threading.Lock()
+
+
+def _throttle():
+    """Не чаще одного запроса в PACE сек — общий счётчик для всех потоков."""
+    global _LAST_START
+    with _THROTTLE_LOCK:
+        gap = PACE - (time.time() - _LAST_START)
+        if gap > 0:
+            time.sleep(gap)
+        _LAST_START = time.time()
+
+
 def api_get(path, tries=4):
     """GET с уважением к rate limit: 429 → ждём Retry-After."""
     url = BASE + path
     for _ in range(tries):
+        _throttle()
         req = urllib.request.Request(
             url,
             headers={"Client-Id": CID, "Client-Secret": CSEC, "User-Agent": "parszone/1.0"},
@@ -115,9 +132,7 @@ def parse_time(value):
 
 
 def collect_item(item):
-    time.sleep(PACE)
     lots_resp = api_get(f"/{REGION}/auction/{item['id']}/lots")
-    time.sleep(PACE)
     hist_resp = api_get(f"/{REGION}/auction/{item['id']}/history?limit=30")
     if lots_resp is None and hist_resp is None:
         return None
@@ -168,14 +183,22 @@ def main():
     items = ensure_catalog()
     if MAX_ITEMS:
         items = items[:MAX_ITEMS]
-    print(f"Предметов к опросу: {len(items)} (регион {REGION})", flush=True)
+    print(f"Предметов к опросу: {len(items)} (регион {REGION}), потоков: 6", flush=True)
     out = []
-    for idx, item in enumerate(items, 1):
-        row = collect_item(item)
-        if row:
-            out.append(row)
-        if idx % 10 == 0:
-            print(f"  ...{idx}/{len(items)}", flush=True)
+    done = 0
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(collect_item, it) for it in items]
+        for fut in as_completed(futures):
+            done += 1
+            try:
+                row = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                print(f"  ошибка потока: {exc}", file=sys.stderr, flush=True)
+                row = None
+            if row:
+                out.append(row)
+            if done % 10 == 0:
+                print(f"  ...{done}/{len(items)}", flush=True)
     out.sort(key=lambda r: r["min_unit"] if r["min_unit"] is not None else 1 << 62)
     payload = {"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "region": REGION, "count": len(out), "items": out}
