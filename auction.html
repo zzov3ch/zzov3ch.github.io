@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23a3e635'/><text y='74' x='50' text-anchor='middle' font-size='64' fill='%230b0e0a' font-family='Arial' font-weight='bold'>P</text></svg>">
 </head>
-<body>
+<body class="auction-page">
 
 <header>
   <div class="wrap nav">
@@ -33,23 +33,23 @@
   </div>
 
   <div class="page-head">
-    <h1>Аукцион: живые цены <span class="badge go">✓ работает</span></h1>
+    <h1>Аукцион: <span class="gradient-title">живые цены</span> <span class="badge go">✓ работает</span></h1>
     <p>Активные лоты и цена последних продаж по официальному API EXBO, сервер RU. Цены — за единицу предмета.</p>
   </div>
 
-  <div class="panel">
-    <div class="controls" style="grid-template-columns: 1fr auto; align-items: end;">
+  <div class="panel auction-panel">
+    <div class="controls auction-controls">
       <div class="field">
         <label>Поиск предмета</label>
         <input id="q" type="text" placeholder="например: батарея, Виток…" autocomplete="off">
       </div>
       <div class="field">
         <label>Обновлено</label>
-        <div id="upd" style="font-family:var(--mono);font-size:14px;padding:9px 0;color:var(--acid)">загрузка…</div>
+        <div id="upd" class="updated-pill">загрузка…</div>
       </div>
     </div>
 
-    <div class="table-scroll" style="margin-top:16px">
+    <div class="table-scroll auction-table">
       <table>
         <thead>
           <tr>
@@ -91,16 +91,16 @@ function render() {
   rows = rows.slice(0, 120);
   const tb = document.getElementById("tb");
   if (!rows.length) {
-    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Ничего не найдено</td></tr>';
+    tb.innerHTML = '<tr><td colspan="5" class="empty-row">Ничего не найдено</td></tr>';
     return;
   }
   tb.innerHTML = rows.map(i => `
     <tr>
-      <td>${i.name}<div style="font-size:11px;color:var(--muted);font-weight:400">${i.id}</div></td>
-      <td>${i.lots ?? "—"}</td>
-      <td class="money"><b>${fmtM(i.min_unit)}</b>${i.deal ? ` <span class="badge wip" style="font-size:10px">−${i.deal.discount}%</span>` : ""}</td>
-      <td>${fmtM(i.last_unit)} <span style="color:var(--muted);font-size:12px">${fmtT(i.last_time)}</span></td>
-      <td>${i.sales24 ?? "—"}${i.avg24 ? ` <span style="color:var(--muted);font-size:12px">≈ ${fmtM(i.avg24)}</span>` : ""}</td>
+      <td data-label="Предмет">${i.name}<div class="item-id">${i.id}</div></td>
+      <td data-label="Лотов">${i.lots ?? "—"}</td>
+      <td class="money" data-label="Мин. цена / шт"><b>${fmtM(i.min_unit)}</b>${i.deal ? ` <span class="badge wip discount">−${i.deal.discount}%</span>` : ""}</td>
+      <td data-label="Последняя продажа">${fmtM(i.last_unit)} <span class="last-sale">${fmtT(i.last_time)}</span></td>
+      <td data-label="Продаж за 24 ч">${i.sales24 ?? "—"}${i.avg24 ? ` <span class="avg-sales">≈ ${fmtM(i.avg24)}</span>` : ""}</td>
     </tr>`).join("");
 }
 

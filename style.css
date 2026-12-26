@@ -232,3 +232,230 @@ details.expl .body b, details.expl .body strong { color: var(--text); }
   .road .row { flex-direction: column; gap: 4px; }
   .road .row .st { flex-basis: auto; }
 }
+
+/* ===== Аукцион: aurora gradient theme ===== */
+body.auction-page {
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 75% 55% at 12% -12%, rgba(163, 230, 53, .18), transparent 68%),
+    radial-gradient(ellipse 65% 55% at 100% 0%, rgba(56, 189, 248, .16), transparent 68%),
+    radial-gradient(ellipse 70% 55% at 50% 115%, rgba(168, 85, 247, .14), transparent 70%),
+    linear-gradient(135deg, #080b12 0%, #0d1420 48%, #11100e 100%);
+  background-attachment: fixed;
+}
+
+.auction-page header {
+  background: linear-gradient(90deg, rgba(8, 12, 20, .9), rgba(13, 20, 32, .8));
+  border-bottom-color: rgba(163, 230, 53, .18);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
+}
+.auction-page .logo .gem {
+  background: linear-gradient(135deg, #a3e635, #38bdf8);
+  box-shadow: 0 0 22px rgba(163, 230, 53, .22);
+}
+.auction-page .logo .nick { color: #d9f99d; }
+.auction-page .nav .links a.active {
+  color: #07110b;
+  background: linear-gradient(135deg, #a3e635, #5eead4);
+  box-shadow: 0 0 22px rgba(163, 230, 53, .18);
+}
+
+.auction-page .crumb { padding-top: 30px; }
+.auction-page .page-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 18px;
+  padding: 30px;
+  border: 1px solid rgba(163, 230, 53, .2);
+  border-radius: 22px;
+  background: linear-gradient(120deg, rgba(163, 230, 53, .12), rgba(56, 189, 248, .07) 48%, rgba(168, 85, 247, .12));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.auction-page .page-head::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 240px;
+  height: 240px;
+  right: -70px;
+  top: -120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, .25), transparent 68%);
+  filter: blur(8px);
+  pointer-events: none;
+  animation: auction-breathe 8s ease-in-out infinite;
+}
+.auction-page .page-head > * { position: relative; z-index: 1; }
+.auction-page .page-head h1 { font-size: clamp(28px, 4.5vw, 44px); letter-spacing: -1px; }
+.auction-page .gradient-title {
+  color: #d9f99d;
+  background: linear-gradient(110deg, #d9f99d 0%, #a3e635 35%, #5eead4 70%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.auction-page .page-head p { color: #b6c2d4; font-size: 16px; max-width: 720px; }
+.auction-page .page-head .badge.go {
+  border-color: rgba(163, 230, 53, .45);
+  box-shadow: 0 0 20px rgba(163, 230, 53, .1);
+}
+
+.auction-page .auction-panel {
+  position: relative;
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(19, 27, 39, .96), rgba(10, 15, 25, .97));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.auction-page .auction-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(163, 230, 53, .65), rgba(56, 189, 248, .55), transparent);
+  pointer-events: none;
+}
+.auction-page .auction-controls {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+.auction-page .field label { color: #a7b4c8; }
+.auction-page .field input {
+  padding: 12px 14px;
+  color: #f1f5f9;
+  background: rgba(5, 10, 18, .72);
+  border-color: rgba(148, 163, 184, .25);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+.auction-page .field input:focus {
+  border-color: #a3e635;
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, .12), 0 0 24px rgba(163, 230, 53, .08);
+}
+.auction-page .updated-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 13px;
+  color: #d9f99d;
+  background: linear-gradient(135deg, rgba(163, 230, 53, .13), rgba(56, 189, 248, .08));
+  border: 1px solid rgba(163, 230, 53, .25);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.auction-page .updated-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #a3e635;
+  box-shadow: 0 0 10px rgba(163, 230, 53, .7);
+}
+
+.auction-page .auction-table {
+  margin-top: 18px;
+  overflow-x: auto;
+  background: rgba(5, 10, 18, .35);
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 16px;
+}
+.auction-page .auction-table thead th {
+  padding: 14px;
+  color: #a7b4c8;
+  background: linear-gradient(180deg, rgba(30, 41, 59, .95), rgba(15, 23, 42, .95));
+  border-bottom-color: rgba(148, 163, 184, .2);
+}
+.auction-page .auction-table tbody td {
+  padding: 13px 14px;
+  color: #d8e1ee;
+  border-bottom-color: rgba(148, 163, 184, .1);
+}
+.auction-page .auction-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .018); }
+.auction-page .auction-table tbody tr:hover td {
+  background: linear-gradient(90deg, rgba(163, 230, 53, .07), rgba(56, 189, 248, .04));
+}
+.auction-page .auction-table tbody td:first-child { color: #f0fdf4; }
+.auction-page .item-id { margin-top: 3px; color: #8fa3bb; font-size: 11px; font-weight: 400; letter-spacing: .4px; }
+.auction-page .money { color: #fbbf24; }
+.auction-page .discount {
+  font-size: 10px;
+  color: #fcd34d;
+  background: linear-gradient(135deg, rgba(251, 191, 36, .16), rgba(248, 113, 113, .12));
+  border-color: rgba(251, 191, 36, .35);
+}
+.auction-page .last-sale, .auction-page .avg-sales { color: #8fa3bb; font-size: 12px; }
+.auction-page .empty-row { text-align: center; color: #8fa3bb !important; }
+.auction-page footer { border-top-color: rgba(148, 163, 184, .14); margin-top: 36px; }
+
+@keyframes auction-breathe {
+  0%, 100% { opacity: .65; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@media (max-width: 720px) {
+  body.auction-page { background-attachment: scroll; }
+  .auction-page .page-head { margin-top: 14px; padding: 22px 18px; border-radius: 18px; }
+  .auction-page .page-head h1 { font-size: 28px; gap: 9px; }
+  .auction-page .auction-panel { padding: 14px; border-radius: 18px; }
+  .auction-page .auction-controls { grid-template-columns: 1fr; gap: 12px; }
+  .auction-page .updated-pill { width: max-content; }
+  .auction-page .nav .links { gap: 2px; }
+  .auction-page .nav .links a { padding: 7px 9px; font-size: 12px; }
+
+  /* На телефоне таблица превращается в компактные карточки. */
+  .auction-page .auction-table { overflow: visible; background: transparent; border: 0; }
+  .auction-page .auction-table table { min-width: 0; display: block; }
+  .auction-page .auction-table thead { display: none; }
+  .auction-page .auction-table tbody { display: grid; gap: 10px; }
+  .auction-page .auction-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+    background: linear-gradient(135deg, rgba(19, 27, 39, .96), rgba(10, 15, 25, .96));
+    border: 1px solid rgba(148, 163, 184, .16);
+    border-radius: 14px;
+  }
+  .auction-page .auction-table tbody td {
+    display: block;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    border: 0;
+    background: transparent;
+  }
+  .auction-page .auction-table tbody tr:nth-child(even) td,
+  .auction-page .auction-table tbody tr:hover td { background: transparent; }
+  .auction-page .auction-table tbody td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, .12);
+  }
+  .auction-page .auction-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: #8fa3bb;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .auction-page .auction-table tbody td:first-child::before,
+  .auction-page .auction-table tbody td.empty-row::before { display: none; }
+  .auction-page .auction-table tbody td.empty-row { grid-column: 1 / -1; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auction-page .page-head::after { animation: none; }
+}
